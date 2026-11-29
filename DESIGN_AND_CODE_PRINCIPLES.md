@@ -222,6 +222,11 @@ Follow the standard `.svelte` layout used across the majority of components:
   - `$src/`, `$ui/`, `$views/`, `$display/`, `$misc/`, `$svgs/`, `$utils/`, `$data/`, `$app/*`, `$service-worker`.
 - Group imports in order: UI/display/SVG components first, then `$data/*` and `$utils/*`, then `$app/*` and third-party packages (`svelte`, `svelte/transition`, `svelte-inview`, `marked`).
 
+### 4.6 Inline Conditions in Markup
+
+- **Never use `condition && classString` inside a `class` attribute.** When the condition is false, Svelte renders the literal text `false` into the class list (`class="space-y-2 false"`). Use a ternary with an empty string instead: `{condition ? classString : ''}`.
+- **Never compare against literal IDs in markup.** Do not write `$__fontType !== 10` or `$__displayType === 3` inline. Define the ID once as a `const` in the `<script>` block, named after what it represents, and compare against that name (see the "Local `const` definitions" step in Section 4.2).
+
 ---
 
 ## 5. Code Organization & File Hygiene
@@ -269,6 +274,8 @@ These rules keep the codebase small, readable, and easy to navigate for both hum
 - **Do not split code into separate files/components without a valid reason.** Keep it in the same file unless it is used elsewhere.
 - **Every file in `$utils`, `$data`, and `$display`/`$ui`/`$misc`/`$views` components must be imported somewhere.** No unused files.
 - **Repeated Tailwind classes (more than 2-3 times across multiple files) go into `$data/commonClasses`**, and repeated inline markup with the same classes (button, pill, etc.) across multiple files becomes a component. If the repetition is only inside a single file, use a local constant instead.
+- **Never use `condition && classString` in a `class` attribute** (it renders the text `false`); use `condition ? classString : ''`.
+- **Never compare against literal IDs in markup** (e.g. `$__fontType !== 10`); define the ID as a descriptively named `const` in the `<script>` block and use that.
 
 ---
 
@@ -409,7 +416,7 @@ async function loadQuranData() {
 // DO: Use FlowbiteSvelte Radio/Checkbox with custom prop and commonClasses
 // DisplayTypeSelector.svelte pattern
 <Radio name="displayType" bind:group={$__displayType} value={displayOption.displayID} custom>
-	<div class="{individualRadioClasses} {$__displayType === displayOption.displayID && selectedRadioOrCheckboxClasses}">
+	<div class="{individualRadioClasses} {$__displayType === displayOption.displayID ? selectedRadioOrCheckboxClasses : ''}">
 		<div class="w-full">{displayOption.displayName}</div>
 	</div>
 </Radio>
@@ -494,6 +501,23 @@ function cnt(a, b) {
 <button class={actionPillClasses} on:click={shareVerse}>Share</button>
 ```
 
+### 11. Inline Conditions in Markup
+
+```svelte
+<script>
+	// DO: Define the ID as a named constant, named after what it represents
+	const noColorFontTypeId = 10;
+</script>
+
+<!-- DO: Use a ternary with an empty string, and compare against the named constant -->
+<span class={$__fontType !== noColorFontTypeId ? 'colored-fonts' : ''}>{word}</span>
+```
+
+```svelte
+<!-- DON'T: Use && in class attributes (renders "false") or compare against a literal ID -->
+<span class={$__fontType !== 10 && 'colored-fonts'}>{word}</span>
+```
+
 ---
 
 ## 8. New Feature Checklist
@@ -512,3 +536,4 @@ Before submitting any new code or feature, verify every item below:
 - [ ] **Naming**: File, component, data, and function names are self-explanatory (no `options.js`-style generic names), and functions have a `//` comment on top.
 - [ ] **File Hygiene**: Nothing is split into its own file/folder without a valid reason (used in multiple places, or a route-local component), and every new util, data, or component file is imported somewhere.
 - [ ] **Reuse Over Repetition**: Tailwind classes repeated more than 2-3 times across multiple files live in `$data/commonClasses`, and repeated inline markup (button, pill, etc.) across multiple files is a component. Repetition within a single file uses a local constant instead.
+- [ ] **Inline Conditions**: Class attributes use `condition ? classes : ''` (never `&&`), and markup never compares against literal IDs; IDs are named constants in the `<script>` block.
