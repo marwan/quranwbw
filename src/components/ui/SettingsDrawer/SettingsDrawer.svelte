@@ -125,6 +125,24 @@
 	// Count how many selected verse translations are transliterations
 	$: totalVerseTransliterationsSelected = $__verseTranslations.filter((id) => transliterationIdSet.has(id)).length;
 
+	// Word Translation toggle: disabled when Word Transliteration is off, so at least one of the two stays on
+	$: isWordTranslationToggleDisabled = $__wordTransliterationEnabled === false;
+
+	// Word Transliteration toggle: disabled in Arabic Sign Language mode, or when Word Translation is off (so at least one of the two stays on)
+	$: isWordTransliterationSettingDisabled = $__signLanguageModeEnabled || $__wordTranslationEnabled === false;
+
+	// Arabic Sign Language toggle: disabled when Word Translation is off
+	$: isSignLanguageToggleDisabled = $__wordTranslationEnabled === false;
+
+	// Quran font selector: disabled in Arabic Sign Language mode, which uses its own font
+	$: isQuranFontSettingDisabled = $__signLanguageModeEnabled;
+
+	// Word translation selector: disabled in Arabic Sign Language mode, since word translations are not shown
+	$: isWordTranslationSettingDisabled = $__signLanguageModeEnabled;
+
+	// Font size sliders (Arabic word, word translation, verse translation): disabled on the Mushaf page, which has a fixed layout
+	$: isFontSizeSettingsDisabled = $__currentPage === 'mushaf';
+
 	// Go back to main settings and restore scroll position
 	function goBackToMainSettings() {
 		showAllSettings = true;
@@ -287,11 +305,11 @@
 					<div class="border-b border-theme-accent/20"></div>
 
 					<!-- word-translation-toggle-setting -->
-					<div id="word-translation-toggle-setting" class={settingsBlockClasses}>
+					<div id="word-translation-toggle-setting" class="{settingsBlockClasses} {isWordTranslationToggleDisabled ? disabledClasses : ''}">
 						<div class="flex flex-row justify-between items-center">
 							<span class="block">Word Translation</span>
 
-							<label class="inline-flex items-center cursor-pointer {$__wordTransliterationEnabled === false && disabledClasses}">
+							<label class="inline-flex items-center cursor-pointer">
 								<input type="checkbox" value="" class="sr-only peer" checked={$__wordTranslationEnabled} on:click={(event) => updateSettings({ type: 'wordTranslationEnabled', value: event.target.checked })} />
 								<div class={toggleBtnClasses}></div>
 							</label>
@@ -302,10 +320,10 @@
 					<div class="border-b border-theme-accent/20"></div>
 
 					<!-- word-transliteration-toggle-setting -->
-					<div id="word-transliteration-toggle-setting" class="{settingsBlockClasses} {$__signLanguageModeEnabled && disabledClasses}">
+					<div id="word-transliteration-toggle-setting" class="{settingsBlockClasses} {isWordTransliterationSettingDisabled ? disabledClasses : ''}">
 						<div class="flex flex-row justify-between items-center">
 							<span class="block">Word Transliteration</span>
-							<label class="inline-flex items-center cursor-pointer {$__wordTranslationEnabled === false && disabledClasses}">
+							<label class="inline-flex items-center cursor-pointer">
 								<input type="checkbox" value="" class="sr-only peer" checked={$__wordTransliterationEnabled} on:click={(event) => updateSettings({ type: 'wordTransliterationEnabled', value: event.target.checked })} />
 								<div class={toggleBtnClasses}></div>
 							</label>
@@ -336,7 +354,7 @@
 					<div id="wide-website-layout-setting" class={settingsBlockClasses}>
 						<div class="flex flex-row justify-between items-center">
 							<span class="block">Wide Website Layout</span>
-							<label class="inline-flex items-center cursor-pointer {$__wordTranslationEnabled === false && disabledClasses}">
+							<label class="inline-flex items-center cursor-pointer">
 								<input type="checkbox" value="" class="sr-only peer" checked={$__wideWebsiteLayoutEnabled} on:click={(event) => updateSettings({ type: 'wideWebsiteLayoutEnabled', value: event.target.checked })} />
 								<div class={toggleBtnClasses}></div>
 							</label>
@@ -347,10 +365,10 @@
 					<div class="border-b border-theme-accent/20"></div>
 
 					<!-- arabic-sign-language-setting -->
-					<div id="arabic-sign-language-setting" class={settingsBlockClasses}>
+					<div id="arabic-sign-language-setting" class="{settingsBlockClasses} {isSignLanguageToggleDisabled ? disabledClasses : ''}">
 						<div class="flex flex-row justify-between items-center">
 							<span class="block">Arabic Sign Language</span>
-							<label class="inline-flex items-center cursor-pointer {$__wordTranslationEnabled === false && disabledClasses}">
+							<label class="inline-flex items-center cursor-pointer">
 								<input type="checkbox" value="" class="sr-only peer" checked={$__signLanguageModeEnabled} on:click={(event) => updateSettings({ type: 'signLanguageModeEnabled', value: event.target.checked })} />
 								<div class={toggleBtnClasses}></div>
 							</label>
@@ -366,7 +384,7 @@
 
 				<div class="flex flex-col flex-wrap text-base">
 					<!-- quran-font-setting -->
-					<div id="quran-font-setting" class="{settingsBlockClasses} {settingsDrawerOpacity} {$__signLanguageModeEnabled && disabledClasses}">
+					<div id="quran-font-setting" class="{settingsBlockClasses} {settingsDrawerOpacity} {isQuranFontSettingDisabled ? disabledClasses : ''}">
 						<div class="flex flex-row justify-between items-center">
 							<div class="block">Quran Font</div>
 							<button class={selectorClasses} on:click={() => gotoIndividualSetting('quran-font')}>{selectableFontTypes[$__fontType].type} - {selectableFontTypes[$__fontType].font}</button>
@@ -377,7 +395,7 @@
 					<div class="border-b border-theme-accent/20 {settingsDrawerOpacity}"></div>
 
 					<!-- arabic-word-size-setting -->
-					<div id="arabic-word-size-setting" class="fontSizeSliders {settingsBlockClasses} {$__currentPage === 'mushaf' && disabledClasses}">
+					<div id="arabic-word-size-setting" class="fontSizeSliders {settingsBlockClasses} {isFontSizeSettingsDisabled ? disabledClasses : ''}">
 						<div class="flex flex-col justify-between space-y-4">
 							<span class="block">Arabic Word Size ({selectableFontSizes[arabicWordSizeValue].value.split('-')[1]})</span>
 							<div class="flex flex-col space-y-2 rounded-3xl w-full" role="group" on:mouseenter={() => onMouseEnter('arabic-word-size-setting')} on:mouseleave={() => onMouseLeave()}>
@@ -389,7 +407,7 @@
 					<div class="border-b border-theme-accent/20 {settingsDrawerOpacity}"></div>
 
 					<!-- word-translation-size-setting . -->
-					<div id="word-translation-size-setting" class="fontSizeSliders {settingsBlockClasses} {$__currentPage === 'mushaf' && disabledClasses}">
+					<div id="word-translation-size-setting" class="fontSizeSliders {settingsBlockClasses} {isFontSizeSettingsDisabled ? disabledClasses : ''}">
 						<div class="flex flex-col justify-between space-y-4">
 							<span class="block">
 								{$__signLanguageModeEnabled ? 'Sign Language Icon Size' : 'Word Translation/Transliteration Size'}
@@ -404,7 +422,7 @@
 					<div class="border-b border-theme-accent/20 {settingsDrawerOpacity}"></div>
 
 					<!-- verse-translation-size-setting -->
-					<div id="verse-translation-size-setting" class="fontSizeSliders {settingsBlockClasses} {$__currentPage === 'mushaf' && disabledClasses}">
+					<div id="verse-translation-size-setting" class="fontSizeSliders {settingsBlockClasses} {isFontSizeSettingsDisabled ? disabledClasses : ''}">
 						<div class="flex flex-col justify-between space-y-4">
 							<span class="block">{term('verse')} Translation/Transliteration Size ({selectableFontSizes[verseTranslationTransliterationSizeValue].value.split('-')[1]})</span>
 							<div class="flex flex-col space-y-2 rounded-3xl w-full" role="group" on:mouseenter={() => onMouseEnter('verse-translation-size-setting')} on:mouseleave={() => onMouseLeave()}>
@@ -421,7 +439,7 @@
 
 				<div class="flex flex-col flex-wrap text-base">
 					<!-- word-translation-setting -->
-					<div id="word-translation-setting" class="{settingsBlockClasses} {$__signLanguageModeEnabled && disabledClasses}">
+					<div id="word-translation-setting" class="{settingsBlockClasses} {isWordTranslationSettingDisabled ? disabledClasses : ''}">
 						<div class="flex flex-row justify-between items-center">
 							<div class="block">Word Translation</div>
 							<button class={selectorClasses} on:click={() => gotoIndividualSetting('word-translation')}>{selectableWordTranslations[$__wordTranslation].language}</button>
