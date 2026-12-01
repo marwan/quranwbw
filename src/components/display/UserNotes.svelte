@@ -112,12 +112,12 @@
 						<Portal target="body">
 							<Dropdown bind:open={dropdownStates[verse]} triggeredBy="#{menuButtonId}" strategy="fixed" containerClass={`divide-y z-[1000] shadow-md border border-theme-accent/20`} class="px-2 my-2 w-max text-left font-sans direction-ltr">
 								<DropdownItem class={dropdownItemClasses} on:click={(event) => handleEditNote(event, verse)}>
-									<EditIcon size={4} aria-hidden="true" />
+									<EditIcon size={4} />
 									<span>Edit</span>
 								</DropdownItem>
 
 								<DropdownItem class={dropdownItemClasses} on:click={(event) => handleDeleteNote(event, verse)}>
-									<Trash size={4} aria-hidden="true" />
+									<Trash size={4} />
 									<span>Delete</span>
 								</DropdownItem>
 							</Dropdown>

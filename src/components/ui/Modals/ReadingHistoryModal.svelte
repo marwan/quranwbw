@@ -86,7 +86,7 @@
 						{/if}
 
 						<button class="mt-auto -mr-2 -mb-2 p-2 rounded-full hover:bg-theme-accent/5 opacity-70 hover:opacity-100 transition-opacity" aria-label="Remove {quranMetaData[chapter].transliteration} ({chapter}:{verse}) from reading history" title="Remove from history" on:click={() => removeEntry(item)}>
-							<Trash size={4} aria-hidden="true" />
+							<Trash size={4} />
 						</button>
 					</div>
 				</div>
