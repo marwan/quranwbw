@@ -5,7 +5,7 @@
 	import '$utils/devTools';
 	import Navbar from '$ui/Navbar.svelte';
 	import SettingsDrawer from '$ui/SettingsDrawer/SettingsDrawer.svelte';
-	import BottomToolbar from '$ui/BottomToolbar/BottomToolbar.svelte';
+	import BottomToolbar from '$ui/BottomToolbar.svelte';
 	import AudioModal from '$ui/Modals/AudioModal.svelte';
 	import TajweedRulesModal from '$ui/Modals/TajweedRulesModal.svelte';
 	import NotesModal from '$ui/Modals/NotesModal.svelte';
