@@ -1,6 +1,6 @@
 <script>
 	import PageHead from '$misc/PageHead.svelte';
-	import FullVersesDisplay from '$display/verses/modes/FullVersesDisplay.svelte';
+	import FullVersesDisplay from '$display/verses/FullVersesDisplay.svelte';
 	import Bookmark from '$svgs/Bookmark.svelte';
 	import { __currentPage, __displayType, __userBookmarks } from '$utils/stores';
 	import { term } from '$utils/terminologies';

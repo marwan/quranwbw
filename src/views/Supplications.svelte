@@ -1,7 +1,7 @@
 <!-- for supplications and duas routes -->
 <script>
 	import PageHead from '$misc/PageHead.svelte';
-	import FullVersesDisplay from '$display/verses/modes/FullVersesDisplay.svelte';
+	import FullVersesDisplay from '$display/verses/FullVersesDisplay.svelte';
 	import { __currentPage } from '$utils/stores';
 	import { term } from '$utils/terminologies';
 	import { supplicationsFromQuran } from '$data/quranMeta';

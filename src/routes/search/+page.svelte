@@ -2,7 +2,7 @@
 	import PageHead from '$misc/PageHead.svelte';
 	import Spinner from '$svgs/Spinner.svelte';
 	import Search2 from '$svgs/Search2.svelte';
-	import FullVersesDisplay from '$display/verses/modes/FullVersesDisplay.svelte';
+	import FullVersesDisplay from '$display/verses/FullVersesDisplay.svelte';
 	import ErrorLoadingData from '$misc/ErrorLoadingData.svelte';
 	import SectionDivider from '$display/SectionDivider.svelte';
 	import { goto } from '$app/navigation';

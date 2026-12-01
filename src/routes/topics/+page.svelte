@@ -2,7 +2,7 @@
 	import PageHead from '$misc/PageHead.svelte';
 	import Spinner from '$svgs/Spinner.svelte';
 	import ArrowUp from '$svgs/ArrowUp.svelte';
-	import FullVersesDisplay from '$display/verses/modes/FullVersesDisplay.svelte';
+	import FullVersesDisplay from '$display/verses/FullVersesDisplay.svelte';
 	import { __currentPage, __displayType } from '$utils/stores';
 	import { onMount } from 'svelte';
 	import { fetchAndCacheJson } from '$utils/fetchData';
