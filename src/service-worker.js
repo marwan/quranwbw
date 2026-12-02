@@ -1,4 +1,5 @@
 import { build, files, version } from '$service-worker';
+import { readingFontsCacheName } from '$data/websiteSettings';
 
 /**
  * SERVICE WORKER FOR QURANWBW OFFLINE FUNCTIONALITY
@@ -27,6 +28,7 @@ const cacheNames = {
 	audioData: 'quranwbw-audio-cache', // Audio files (recitations and word audios)
 	chapterData: 'quranwbw-chapter-data', // Chapter routes and data
 	mushafData: 'quranwbw-mushaf-data', // Mushaf pages and fonts
+	readingFonts: readingFontsCacheName, // Surah headers and basmala shared between reading packs
 	morphologyData: 'quranwbw-morphology-data', // Morphology data files
 	tafsirData: 'quranwbw-tafsir-data' // Tafsir data files
 };
@@ -335,6 +337,9 @@ self.addEventListener('message', (event) => {
  */
 self.addEventListener('fetch', (event) => {
 	const url = new URL(event.request.url);
+
+	// Explicit offline downloads write to their own cache and must receive the network response.
+	if (event.request.cache === 'reload') return;
 
 	// Ignore non-GET requests, excluded files, and connectivity checks
 	if (event.request.method !== 'GET' || stuffNotToCache.some((excluded) => url.pathname.includes(excluded)) || externalUrlsNotToCache.some((excluded) => url.href.includes(excluded))) {
