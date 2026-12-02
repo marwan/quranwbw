@@ -14,6 +14,8 @@ export const mushafWordFontLink = `${staticEndpoint}/fonts/Hafs/KFGQPC-v4`;
 
 export const chapterHeaderFontLink = `${staticEndpoint}/fonts/Extras/chapter-headers/NeoHeader_COLOR-Regular.woff2?version=12`;
 
+export const readingFontsCacheName = 'quranwbw-reading-fonts';
+
 export const cdnStaticDataUrls = {
 	fullQuranUthmani: `${staticEndpoint}/full-quran/uthmani.json?version=1`,
 	verseKeyData: `${staticEndpoint}/meta/verseKeyData.json?version=3`,

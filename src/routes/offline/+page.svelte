@@ -10,12 +10,12 @@
 	import { updateSettings } from '$utils/updateSettings';
 	import { showConfirm, showAlert } from '$utils/confirmationAlertHandler';
 	import { fetchChapterData, fetchVerseTranslationData, fetchAndCacheJson } from '$utils/fetchData';
-	import { staticEndpoint, chapterHeaderFontLink, cdnStaticDataUrls, morphologyDataUrls, tafsirDataUrls } from '$data/websiteSettings';
+	import { chapterHeaderFontLink, readingFontsCacheName, cdnStaticDataUrls, morphologyDataUrls, tafsirDataUrls } from '$data/websiteSettings';
 	import { getMushafFontVariantLink, getMushafOfflineFontVariants, isAppleWebKit } from '$utils/getMushafWordFontLink';
 	import { ensureTajweedFontSupport } from '$utils/tajweedFontSupport';
 	import { term } from '$utils/terminologies';
 	import { selectableTafsirs } from '$data/selectableTafsirs';
-	import { bismillahFontMap } from '$data/bismillahFontMap';
+	import { bismillahFontMap, getBismillahFontLink } from '$data/bismillahFontMap';
 	import { clearDexieTable } from '$utils/dexie';
 
 	// Common messages
@@ -25,6 +25,7 @@
 	// Chapter and Quran pages count
 	const totalChapters = 114;
 	const totalPages = 604;
+	const downloadBatchSize = 8;
 
 	// Track download state
 	let isRegistering = false;
@@ -182,16 +183,22 @@
 		updateSettings({ type: 'offlineModeSettings', value: offlineModeSettings });
 	}
 
-	// Helper to cache URL to specific cache
-	async function cacheUrlToCache(url, cacheName) {
-		if (navigator.serviceWorker.controller) {
-			navigator.serviceWorker.controller.postMessage({
-				type: 'CACHE_URL',
-				url: url,
-				cacheName: cacheName
-			});
-			// Small delay to ensure caching completes
-			await new Promise((resolve) => setTimeout(resolve, 50));
+	async function cacheOfflineUrls(urls, cacheName, onCached = () => {}) {
+		const cache = await caches.open(cacheName);
+		for (let index = 0; index < urls.length; index += downloadBatchSize) {
+			const results = await Promise.allSettled(urls.slice(index, index + downloadBatchSize).map(async (url) => {
+				if (!(await cache.match(url))) {
+					const request = new Request(url, { cache: 'reload' });
+					try {
+						await cache.add(request);
+					} catch {
+						await cache.add(request);
+					}
+				}
+				onCached();
+			}));
+			const failure = results.find((result) => result.status === 'rejected');
+			if (failure) throw failure.reason;
 		}
 	}
 
@@ -333,12 +340,6 @@
 
 		// Download and cache all essential CDN static data files
 		await downloadAllCdnStaticData();
-
-		// Download all bismillah fonts
-		await downloadAllBismillahFonts();
-
-		// Download chapter header font
-		await downloadChapterHeaderFont();
 	}
 
 	// Delete specific cache data
@@ -420,8 +421,9 @@
 		}
 	}
 
-	// Redownload specific data (deletes and reinstalls)
 	async function handleRedownloadData(dataType) {
+		if (!(await checkOnlineAndAlert())) return;
+
 		try {
 			switch (dataType) {
 				case 'chapterData':
@@ -430,7 +432,6 @@
 					break;
 
 				case 'mushafData':
-					await handleDeleteSpecificData('quranwbw-mushaf-data', 'mushafData');
 					await handleDownloadMushafData();
 					break;
 
@@ -466,26 +467,19 @@
 		});
 
 		try {
-			const coreSteps = isServiceWorkerRegistered ? 0 : 4;
-			const totalStepsInDownloadProgress = coreSteps + totalChapters + 1 + 1;
+			const totalStepsInDownloadProgress = totalChapters + 2;
 			let completedStepsInDownloadProgress = 0;
+			const onCached = () => updateDownloadProgress(++completedStepsInDownloadProgress, totalStepsInDownloadProgress);
 
-			// Ensure core is downloaded first
-			await ensureCoreDataDownloaded(() => {
-				completedStepsInDownloadProgress++;
-				updateDownloadProgress(completedStepsInDownloadProgress, totalStepsInDownloadProgress);
-			});
+			await ensureCoreDataDownloaded();
+			await downloadReadingFonts();
+			onCached();
 
 			const chapterRoutes = Array.from({ length: totalChapters }, (_, i) => `/${i + 1}`);
-			for (const route of chapterRoutes) {
-				await cacheUrlToCache(route, 'quranwbw-chapter-data');
-				completedStepsInDownloadProgress++;
-				updateDownloadProgress(completedStepsInDownloadProgress, totalStepsInDownloadProgress);
-			}
+			await cacheOfflineUrls(chapterRoutes, 'quranwbw-chapter-data', onCached);
 
 			await downloadChapterAndVerseTranslationData({});
-			completedStepsInDownloadProgress++;
-			updateDownloadProgress(completedStepsInDownloadProgress, totalStepsInDownloadProgress);
+			onCached();
 
 			updateOfflineSettingsStructure('chapterData', {
 				downloaded: true,
@@ -520,28 +514,19 @@
 			await ensureTajweedFontSupport({ anyFontType: true });
 			const fontVariants = getMushafOfflineFontVariants();
 
-			const coreSteps = isServiceWorkerRegistered ? 0 : 4;
-			const totalStepsInDownloadProgress = coreSteps + totalPages * fontVariants.length + 1 + 1;
+			const totalStepsInDownloadProgress = totalPages * fontVariants.length + 2;
 			let completedStepsInDownloadProgress = 0;
+			const onCached = () => updateDownloadProgress(++completedStepsInDownloadProgress, totalStepsInDownloadProgress);
 
-			// Ensure core is downloaded first
-			await ensureCoreDataDownloaded(() => {
-				completedStepsInDownloadProgress++;
-				updateDownloadProgress(completedStepsInDownloadProgress, totalStepsInDownloadProgress);
-			});
+			await ensureCoreDataDownloaded();
+			await downloadReadingFonts();
+			onCached();
 
-			// Download the fonts of every page, for both Mushaf font types (their files can differ)
-			for (let page = 1; page <= totalPages; page++) {
-				for (const variant of fontVariants) {
-					await cacheUrlToCache(getMushafFontVariantLink(variant, page), 'quranwbw-mushaf-data');
-					completedStepsInDownloadProgress++;
-					updateDownloadProgress(completedStepsInDownloadProgress, totalStepsInDownloadProgress);
-				}
-			}
+			const fontUrls = Array.from({ length: totalPages }, (_, index) => fontVariants.map((variant) => getMushafFontVariantLink(variant, index + 1))).flat();
+			await cacheOfflineUrls(fontUrls, 'quranwbw-mushaf-data', onCached);
 
 			await downloadChapterAndVerseTranslationData({ fontType: [2, 3] });
-			completedStepsInDownloadProgress++;
-			updateDownloadProgress(completedStepsInDownloadProgress, totalStepsInDownloadProgress);
+			onCached();
 
 			updateOfflineSettingsStructure('mushafData', {
 				downloaded: true,
@@ -694,33 +679,10 @@
 		}
 	}
 
-	// Download all bismillah fonts
-	async function downloadAllBismillahFonts() {
-		try {
-			const fontPromises = Object.values(bismillahFontMap).map(({ file, version }) => {
-				const url = `${staticEndpoint}/fonts/Extras/bismillah/${file}.woff2?version=${version}`;
-				return fetch(url);
-			});
-
-			await Promise.all(fontPromises);
-			console.log('All bismillah fonts cached successfully');
-		} catch (error) {
-			console.warn(error);
-			window.rybbit?.error(error);
-			throw error;
-		}
-	}
-
-	// Download chapter header font
-	async function downloadChapterHeaderFont() {
-		try {
-			await fetch(chapterHeaderFontLink);
-			console.log('Chapter header font cached successfully');
-		} catch (error) {
-			console.warn(error);
-			window.rybbit?.error(error);
-			throw error;
-		}
+	// Both reading packs share these fonts and keep them until all offline data is removed.
+	async function downloadReadingFonts() {
+		const fontUrls = new Set([chapterHeaderFontLink, ...Object.values(bismillahFontMap).map(getBismillahFontLink)]);
+		await cacheOfflineUrls([...fontUrls], readingFontsCacheName);
 	}
 
 	__currentPage.set('Offline Mode (Beta)');

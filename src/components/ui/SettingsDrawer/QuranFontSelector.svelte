@@ -1,5 +1,6 @@
 <script>
 	import Radio from '$ui/FlowbiteSvelte/forms/Radio.svelte';
+	import TajweedIOSUpdateNotice from './TajweedIOSUpdateNotice.svelte';
 	import { onMount } from 'svelte';
 	import { __currentPage, __fontType, __offlineModeSettings } from '$utils/stores';
 	import { selectableFontTypes, fontTypes } from '$data/options';
@@ -62,6 +63,8 @@
 		return 'offline-not-downloaded';
 	}
 </script>
+
+<TajweedIOSUpdateNotice />
 
 {#if networkCheckPerformed}
 	<div class="grid gap-3 w-full">
