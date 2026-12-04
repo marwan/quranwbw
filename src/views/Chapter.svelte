@@ -5,8 +5,7 @@
 	import Bismillah from '$display/Bismillah.svelte';
 	import Spinner from '$svgs/Spinner.svelte';
 	import ErrorLoadingData from '$ui/ErrorLoadingData.svelte';
-	import WordByWord from '$display/layouts/WordByWord.svelte';
-	import Normal from '$display/layouts/Normal.svelte';
+	import VerseByVerse from '$display/layouts/VerseByVerse.svelte';
 	import Continuous from '$display/layouts/Continuous.svelte';
 	import SideBySide from '$display/layouts/SideBySide.svelte';
 	import TranslationTransliteration from '$display/layouts/TranslationTransliteration.svelte';
@@ -32,8 +31,8 @@
 	};
 
 	const displayComponents = {
-		1: { component: WordByWord },
-		2: { component: Normal },
+		1: { component: VerseByVerse },
+		2: { component: VerseByVerse },
 		3: { component: Continuous },
 		4: { component: Continuous },
 		5: { component: SideBySide },

@@ -2,8 +2,7 @@
 	export let keys, startIndex, endIndex;
 
 	import Spinner from '$svgs/Spinner.svelte';
-	import WordByWord from '$display/layouts/WordByWord.svelte';
-	import Normal from '$display/layouts/Normal.svelte';
+	import VerseByVerse from '$display/layouts/VerseByVerse.svelte';
 	import SideBySide from '$display/layouts/SideBySide.svelte';
 	import TranslationTransliteration from '$display/layouts/TranslationTransliteration.svelte';
 	import Bismillah from '$display/Bismillah.svelte';
@@ -25,8 +24,8 @@
 	$__fullVersesDisplayKeys = keys;
 
 	const displayComponents = {
-		1: { component: WordByWord },
-		2: { component: Normal },
+		1: { component: VerseByVerse },
+		2: { component: VerseByVerse },
 		5: { component: SideBySide },
 		7: { component: TranslationTransliteration }
 	};
