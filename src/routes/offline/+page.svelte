@@ -1,5 +1,5 @@
 <script>
-	import PageHead from '$misc/PageHead.svelte';
+	import PageHead from '$ui/PageHead.svelte';
 	import Download from '$svgs/Download.svelte';
 	import Trash from '$svgs/Trash.svelte';
 	import Refresh from '$svgs/Refresh.svelte';

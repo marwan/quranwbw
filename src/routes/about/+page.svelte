@@ -1,5 +1,5 @@
 <script>
-	import PageHead from '$misc/PageHead.svelte';
+	import PageHead from '$ui/PageHead.svelte';
 	import markdown from './ABOUT.md?raw';
 	import { __currentPage } from '$utils/stores';
 	import { marked } from 'marked';

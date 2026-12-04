@@ -1,10 +1,10 @@
 <script>
-	import PageHead from '$misc/PageHead.svelte';
+	import PageHead from '$ui/PageHead.svelte';
 	import Spinner from '$svgs/Spinner.svelte';
 	import Check from '$svgs/Check.svelte';
 	import Cross from '$svgs/Cross.svelte';
 	import Radio from '$ui/FlowbiteSvelte/forms/Radio.svelte';
-	import ErrorLoadingData from '$misc/ErrorLoadingData.svelte';
+	import ErrorLoadingData from '$ui/ErrorLoadingData.svelte';
 	import { __currentPage, __quizCorrectAnswers, __quizWrongAnswers } from '$utils/stores';
 	import { buttonClasses, buttonOutlineClasses, disabledClasses, individualRadioClasses } from '$data/commonClasses';
 	import { updateSettings } from '$utils/updateSettings';

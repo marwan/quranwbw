@@ -1,5 +1,5 @@
 <script>
-	import PageHead from '$misc/PageHead.svelte';
+	import PageHead from '$ui/PageHead.svelte';
 	import FullVersesDisplay from '$display/verses/FullVersesDisplay.svelte';
 	import Bookmark from '$svgs/Bookmark.svelte';
 	import { __currentPage, __displayType, __userBookmarks } from '$utils/stores';

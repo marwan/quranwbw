@@ -2,7 +2,7 @@
 	import Modal from '$ui/FlowbiteSvelte/modal/Modal.svelte';
 	import Spinner from '$svgs/Spinner.svelte';
 	import ArabicVerseWords from '$display/verses/ArabicVerseWords.svelte';
-	import ErrorLoadingData from '$misc/ErrorLoadingData.svelte';
+	import ErrorLoadingData from '$ui/ErrorLoadingData.svelte';
 	import { quranMetaData } from '$data/quranMeta';
 	import { __tafsirModalVisible, __verseKey, __verseTafsir } from '$utils/stores';
 	import { buttonClasses } from '$data/commonClasses';

@@ -6,9 +6,9 @@
 	import Normal from '$display/layouts/Normal.svelte';
 	import SideBySide from '$display/layouts/SideBySide.svelte';
 	import TranslationTransliteration from '$display/layouts/TranslationTransliteration.svelte';
-	import Bismillah from '$misc/Bismillah.svelte';
-	import ChapterHeader from '$misc/ChapterHeader.svelte';
-	import ErrorLoadingData from '$misc/ErrorLoadingData.svelte';
+	import Bismillah from '$display/Bismillah.svelte';
+	import ChapterHeader from '$display/ChapterHeader.svelte';
+	import ErrorLoadingData from '$ui/ErrorLoadingData.svelte';
 	import { __displayType, __fontType, __wordTranslation, __wordTransliteration, __currentPage, __keysToFetch, __pageURL, __fullVersesDisplayKeys } from '$utils/stores';
 	import { buttonClasses } from '$data/commonClasses';
 	import { fetchChapterData } from '$utils/fetchData';

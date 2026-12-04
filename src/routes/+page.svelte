@@ -1,5 +1,5 @@
 <script>
-	import PageHead from '$misc/PageHead.svelte';
+	import PageHead from '$ui/PageHead.svelte';
 	import Quran from '$svgs/Quran.svelte';
 	import SortAscending from '$svgs/SortAscending.svelte';
 	import SortDescending from '$svgs/SortDescending.svelte';

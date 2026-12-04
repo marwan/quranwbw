@@ -1,5 +1,5 @@
 <script>
-	import PageHead from '$misc/PageHead.svelte';
+	import PageHead from '$ui/PageHead.svelte';
 	import Spinner from '$svgs/Spinner.svelte';
 	import ArrowUp from '$svgs/ArrowUp.svelte';
 	import FullVersesDisplay from '$display/verses/FullVersesDisplay.svelte';

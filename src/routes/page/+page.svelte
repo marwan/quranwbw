@@ -1,14 +1,14 @@
 <script>
 	export let data;
 
-	import Bismillah from '$misc/Bismillah.svelte';
-	import ChapterHeader from '$misc/ChapterHeader.svelte';
-	import PageHead from '$misc/PageHead.svelte';
+	import Bismillah from '$display/Bismillah.svelte';
+	import ChapterHeader from '$display/ChapterHeader.svelte';
+	import PageHead from '$ui/PageHead.svelte';
 	import WordsBlock from '$display/verses/WordsBlock.svelte';
 	import Spinner from '$svgs/Spinner.svelte';
 	import Minimize from '$svgs/Minimize.svelte';
 	import Tooltip from '$ui/FlowbiteSvelte/tooltip/Tooltip.svelte';
-	import ErrorLoadingData from '$misc/ErrorLoadingData.svelte';
+	import ErrorLoadingData from '$ui/ErrorLoadingData.svelte';
 	import { goto } from '$app/navigation';
 	import { onMount, onDestroy } from 'svelte';
 	import { __pageNumber, __currentPage, __fontType, __wordTranslation, __mushafPageDivisions, __mushafMinimalModeEnabled, __anyModalVisible } from '$utils/stores';

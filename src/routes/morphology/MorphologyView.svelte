@@ -4,7 +4,7 @@
 	import Spinner from '$svgs/Spinner.svelte';
 	import WordsBlock from '$display/verses/WordsBlock.svelte';
 	import MorphologyWordsTable from './MorphologyWordsTable.svelte';
-	import ErrorLoadingData from '$misc/ErrorLoadingData.svelte';
+	import ErrorLoadingData from '$ui/ErrorLoadingData.svelte';
 	import { quranMetaData } from '$data/quranMeta';
 	import { morphologyDataUrls } from '$data/websiteSettings';
 	import { __currentPage, __fontType, __morphologyKey, __wordTranslation, __wordTransliteration, __offlineModeSettings } from '$utils/stores';

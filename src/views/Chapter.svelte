@@ -1,10 +1,10 @@
 <script>
 	export let data, startVerse, endVerse;
 
-	import PageHead from '$misc/PageHead.svelte';
-	import Bismillah from '$misc/Bismillah.svelte';
+	import PageHead from '$ui/PageHead.svelte';
+	import Bismillah from '$display/Bismillah.svelte';
 	import Spinner from '$svgs/Spinner.svelte';
-	import ErrorLoadingData from '$misc/ErrorLoadingData.svelte';
+	import ErrorLoadingData from '$ui/ErrorLoadingData.svelte';
 	import WordByWord from '$display/layouts/WordByWord.svelte';
 	import Normal from '$display/layouts/Normal.svelte';
 	import Continuous from '$display/layouts/Continuous.svelte';
