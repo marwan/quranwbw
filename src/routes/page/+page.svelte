@@ -20,7 +20,7 @@
 	import { loadFont } from '$utils/loadFont';
 	import { fetchChapterData } from '$utils/fetchData';
 	import { getSegmentKeys } from '$utils/getSegmentKeys';
-	import '$utils/swiped-events.min.js';
+	import './swipedEvents.js';
 
 	let pageData;
 	let startingLine;
