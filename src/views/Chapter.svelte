@@ -70,7 +70,7 @@
 	$: chapterTotalVerses = quranMetaData[$__chapterNumber].verses;
 
 	// Layout component for the selected display type
-	$: displayComponent = displayComponents[JSON.parse($__userSettings).displaySettings.displayType].component;
+	$: displayComponent = displayComponents[JSON.parse($__userSettings).displaySettings.displayType]?.component;
 
 	// List of verse numbers to render (startVerse to endVerse, inclusive)
 	$: verses = Array.from(Array(endVerse + 1).keys()).slice(startVerse);
