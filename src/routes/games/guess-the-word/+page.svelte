@@ -1,10 +1,10 @@
 <script>
-	import PageHead from '$misc/PageHead.svelte';
+	import PageHead from '$ui/PageHead.svelte';
 	import Spinner from '$svgs/Spinner.svelte';
 	import Check from '$svgs/Check.svelte';
 	import Cross from '$svgs/Cross.svelte';
 	import Radio from '$ui/FlowbiteSvelte/forms/Radio.svelte';
-	import ErrorLoadingData from '$misc/ErrorLoadingData.svelte';
+	import ErrorLoadingData from '$ui/ErrorLoadingData.svelte';
 	import { __currentPage, __quizCorrectAnswers, __quizWrongAnswers } from '$utils/stores';
 	import { buttonClasses, buttonOutlineClasses, disabledClasses, individualRadioClasses } from '$data/commonClasses';
 	import { updateSettings } from '$utils/updateSettings';
@@ -12,6 +12,8 @@
 	import { fetchWordData } from '$utils/fetchData';
 	import { fade } from 'svelte/transition';
 	import { onMount } from 'svelte';
+
+	const pageTitle = 'Guess The Word';
 
 	let randomID = 1;
 	let selection = null;
@@ -99,10 +101,10 @@
 		answerChecked = false;
 	}
 
-	__currentPage.set('Guess The Word');
+	__currentPage.set(pageTitle);
 </script>
 
-<PageHead title={'Guess The Word'} description="Test your knowledge of Quranic vocabulary with our Guess The Word game!" />
+<PageHead title={pageTitle} description={`Test your knowledge of Quranic vocabulary with our ${pageTitle} game!`} />
 
 <div class="space-y-12">
 	{#await randomWordsData}
@@ -138,7 +140,7 @@
 
 			<!-- answer-results -->
 			{#if answerChecked === true && isAnswerCorrect !== null}
-				<div id="answer-results" class="flex justify-center text-center font-medium text-md">
+				<div id="answer-results" class="flex justify-center text-center font-medium">
 					<span>
 						{isAnswerCorrect ? 'Your answer was correct 😀' : `Sorry, the correct answer was "${data[randomWord].word_english}" 😟`}
 					</span>

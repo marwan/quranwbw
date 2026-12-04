@@ -1,7 +1,7 @@
 <script>
 	import NotFound from '$svgs/NotFound.svelte';
 	import PageError from '$svgs/PageError.svelte';
-	import PageHead from '$misc/PageHead.svelte';
+	import PageHead from '$ui/PageHead.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { __currentPage } from '$utils/stores';

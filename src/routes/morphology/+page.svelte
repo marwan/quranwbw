@@ -1,7 +1,7 @@
 <script>
 	export let data;
 
-	import PageHead from '$misc/PageHead.svelte';
+	import PageHead from '$ui/PageHead.svelte';
 	import MorphologyView from './MorphologyView.svelte';
 	import { __currentPage, __morphologyKey, __displayType } from '$utils/stores';
 

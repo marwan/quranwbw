@@ -1,8 +1,8 @@
 <script>
-	import PageHead from '$misc/PageHead.svelte';
-	import FullVersesDisplay from '$display/verses/modes/FullVersesDisplay.svelte';
+	import PageHead from '$ui/PageHead.svelte';
+	import FullVersesDisplay from '$display/verses/FullVersesDisplay.svelte';
 	import Spinner from '$svgs/Spinner.svelte';
-	import ErrorLoadingData from '$misc/ErrorLoadingData.svelte';
+	import ErrorLoadingData from '$ui/ErrorLoadingData.svelte';
 	import { __currentPage, __displayType, __pageURL, __fontType, __wordTranslation, __wordTransliteration } from '$utils/stores';
 	import { term } from '$utils/terminologies';
 	import { getSegmentKeys } from '$utils/getSegmentKeys';

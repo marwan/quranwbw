@@ -2,13 +2,12 @@
 	export let keys, startIndex, endIndex;
 
 	import Spinner from '$svgs/Spinner.svelte';
-	import WordByWord from '$display/layouts/WordByWord.svelte';
-	import Normal from '$display/layouts/Normal.svelte';
+	import VerseByVerse from '$display/layouts/VerseByVerse.svelte';
 	import SideBySide from '$display/layouts/SideBySide.svelte';
 	import TranslationTransliteration from '$display/layouts/TranslationTransliteration.svelte';
-	import Bismillah from '$misc/Bismillah.svelte';
-	import ChapterHeader from '$misc/ChapterHeader.svelte';
-	import ErrorLoadingData from '$misc/ErrorLoadingData.svelte';
+	import Bismillah from '$display/Bismillah.svelte';
+	import ChapterHeader from '$display/ChapterHeader.svelte';
+	import ErrorLoadingData from '$ui/ErrorLoadingData.svelte';
 	import { __displayType, __fontType, __wordTranslation, __wordTransliteration, __currentPage, __keysToFetch, __pageURL, __fullVersesDisplayKeys } from '$utils/stores';
 	import { buttonClasses } from '$data/commonClasses';
 	import { fetchChapterData } from '$utils/fetchData';
@@ -16,7 +15,7 @@
 	import { goto } from '$app/navigation';
 	import { inview } from 'svelte-inview';
 	import { term } from '$utils/terminologies';
-	import { selectableDisplays } from '$data/options';
+	import { selectableDisplays } from '$data/selectableOptions';
 
 	// Set this so we can use it for the 'setPlayFromHere' functionality in the audio modal
 	$: $__keysToFetch = keys;
@@ -25,8 +24,8 @@
 	$__fullVersesDisplayKeys = keys;
 
 	const displayComponents = {
-		1: { component: WordByWord },
-		2: { component: Normal },
+		1: { component: VerseByVerse },
+		2: { component: VerseByVerse },
 		5: { component: SideBySide },
 		7: { component: TranslationTransliteration }
 	};
@@ -158,21 +157,19 @@
 		__pageURL.set(Math.random());
 	}
 
-	/**
-	 * Fetches chapter data for a given range of verse keys.
-	 *
-	 * This function:
-	 * 1. Extracts the relevant verse keys from `keysArray` using `startIndex` and `endIndex`.
-	 * 2. Identifies unique chapter numbers from those keys.
-	 * 3. Checks if data for each chapter is already cached in `keysData`.
-	 *    - If cached, uses the cached data.
-	 *    - If not, fetches the chapter data using `fetchChapterData`.
-	 * 4. Resolves all chapter data fetches in parallel.
-	 * 5. Maps the full verse keys (e.g., "1:2") to their corresponding data in `dataMap`.
-	 *
-	 * This ensures that each chapter's data is fetched only once, even if multiple verses
-	 * from the same chapter are requested.
-	 */
+	// Fetches chapter data for a given range of verse keys.
+	//
+	// This function:
+	// 1. Extracts the relevant verse keys from `keysArray` using `startIndex` and `endIndex`.
+	// 2. Identifies unique chapter numbers from those keys.
+	// 3. Checks if data for each chapter is already cached in `keysData`.
+	//    - If cached, uses the cached data.
+	//    - If not, fetches the chapter data using `fetchChapterData`.
+	// 4. Resolves all chapter data fetches in parallel.
+	// 5. Maps the full verse keys (e.g., "1:2") to their corresponding data in `dataMap`.
+	//
+	// This ensures that each chapter's data is fetched only once, even if multiple verses
+	// from the same chapter are requested.
 	async function fetchAllChapterData() {
 		isLoading = true;
 		fetchError = null;

@@ -29,8 +29,7 @@ const config = {
 			$lib: path.resolve('./src/lib'),
 			$ui: path.resolve('./src/components/ui'),
 			$svgs: path.resolve('./src/components/svgs'),
-			$display: path.resolve('./src/components/display'),
-			$misc: path.resolve('./src/components/misc')
+			$display: path.resolve('./src/components/display')
 		},
 		output: {
 			bundleStrategy: 'single'

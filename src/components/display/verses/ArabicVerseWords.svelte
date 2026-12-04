@@ -2,7 +2,7 @@
 	export let key;
 
 	import Spinner from '$svgs/Spinner.svelte';
-	import ErrorLoadingData from '$misc/ErrorLoadingData.svelte';
+	import ErrorLoadingData from '$ui/ErrorLoadingData.svelte';
 	import { fetchChapterData } from '$utils/fetchData';
 	import { __fontType, __userSettings } from '$utils/stores';
 

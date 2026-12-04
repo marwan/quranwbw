@@ -1,9 +1,9 @@
 <script>
-	import PageHead from '$misc/PageHead.svelte';
+	import PageHead from '$ui/PageHead.svelte';
 	import Spinner from '$svgs/Spinner.svelte';
 	import Search2 from '$svgs/Search2.svelte';
-	import FullVersesDisplay from '$display/verses/modes/FullVersesDisplay.svelte';
-	import ErrorLoadingData from '$misc/ErrorLoadingData.svelte';
+	import FullVersesDisplay from '$display/verses/FullVersesDisplay.svelte';
+	import ErrorLoadingData from '$ui/ErrorLoadingData.svelte';
 	import SectionDivider from '$display/SectionDivider.svelte';
 	import { goto } from '$app/navigation';
 	import { __currentPage } from '$utils/stores';
@@ -225,7 +225,7 @@
 		const linkMap = {
 			quran_chapter: [`${term('chapter')} ${quranMetaData[item.processedId]?.transliteration} (${item.processedId})`, `${baseUrl}/${item.processedId}`],
 			quran_page: [`Page ${item.processedId}`, `${baseUrl}/page?id=${item.processedId}`],
-			quran_juz: [`Juz ${item.processedId}`, `${baseUrl}/juz?id=${item.processedId}`],
+			quran_juz: [`${term('juz')} ${item.processedId}`, `${baseUrl}/juz?id=${item.processedId}`],
 			quran_range: [`${item.processedId}`, `${baseUrl}/${item.processedId}`]
 		};
 

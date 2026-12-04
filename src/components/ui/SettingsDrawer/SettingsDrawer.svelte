@@ -39,17 +39,15 @@
 		__hideNonDuaPart,
 		__playButtonsFunctionality,
 		__wordMorphologyOnClick,
-		__wideWesbiteLayoutEnabled,
+		__wideWebsiteLayoutEnabled,
 		__signLanguageModeEnabled,
 		__audioSettings
 	} from '$utils/stores';
 
-	import { selectableDisplays, selectableFontTypes, selectableThemes, selectableWordTranslations, selectableWordTransliterations, selectableVerseTranslations, selectableReciters, selectablePlaybackSpeeds, selectableTooltipOptions, selectableFontSizes, selectableVersePlayButtonOptions } from '$data/options';
-
+	import { selectableDisplays, selectableFontTypes, selectableThemes, selectableWordTranslations, selectableWordTransliterations, selectableVerseTranslations, selectableReciters, selectablePlaybackSpeeds, selectableTooltipOptions, selectableFontSizes, selectableVersePlayButtonOptions, selectableTafsirs } from '$data/selectableOptions';
 	import { updateSettings } from '$utils/updateSettings';
 	import { resetSettings } from '$utils/resetSettings';
 	import { disabledClasses, buttonClasses, linkClasses } from '$data/commonClasses';
-	import { selectableTafsirs } from '$data/selectableTafsirs';
 	import { sineIn } from 'svelte/easing';
 	import { fly } from 'svelte/transition';
 	import { term } from '$utils/terminologies';
@@ -95,14 +93,14 @@
 	let showIndividualSetting = false;
 	let totalVerseTransliterationsSelected = 0;
 	let arabicWordSizeValue = getFontSizeIdByClass(JSON.parse($__userSettings).displaySettings.fontSizes.arabicText);
-	let wordTranlationTransliterationSizeValue = getFontSizeIdByClass(JSON.parse($__userSettings).displaySettings.fontSizes.wordTranslationText);
-	let verseTranlationTransliterationSizeValue = getFontSizeIdByClass(JSON.parse($__userSettings).displaySettings.fontSizes.verseTranslationText);
+	let wordTranslationTransliterationSizeValue = getFontSizeIdByClass(JSON.parse($__userSettings).displaySettings.fontSizes.wordTranslationText);
+	let verseTranslationTransliterationSizeValue = getFontSizeIdByClass(JSON.parse($__userSettings).displaySettings.fontSizes.verseTranslationText);
 	let playbackSpeedValue = JSON.parse($__userSettings).audioSettings.playbackSpeed;
 
 	// Update settings when sliders are changed
 	$: updateSettings({ type: 'arabicText', value: selectableFontSizes[arabicWordSizeValue].value });
-	$: updateSettings({ type: 'wordTranslationText', value: selectableFontSizes[wordTranlationTransliterationSizeValue].value });
-	$: updateSettings({ type: 'verseTranslationText', value: selectableFontSizes[verseTranlationTransliterationSizeValue].value });
+	$: updateSettings({ type: 'wordTranslationText', value: selectableFontSizes[wordTranslationTransliterationSizeValue].value });
+	$: updateSettings({ type: 'verseTranslationText', value: selectableFontSizes[verseTranslationTransliterationSizeValue].value });
 	$: updateSettings({ type: 'playbackSpeed', value: playbackSpeedValue });
 
 	// Calculate maximum allowed font size based on breakpoint
@@ -126,6 +124,24 @@
 
 	// Count how many selected verse translations are transliterations
 	$: totalVerseTransliterationsSelected = $__verseTranslations.filter((id) => transliterationIdSet.has(id)).length;
+
+	// Word Translation toggle: disabled when Word Transliteration is off, so at least one of the two stays on
+	$: isWordTranslationToggleDisabled = $__wordTransliterationEnabled === false;
+
+	// Word Transliteration toggle: disabled in Arabic Sign Language mode, or when Word Translation is off (so at least one of the two stays on)
+	$: isWordTransliterationSettingDisabled = $__signLanguageModeEnabled || $__wordTranslationEnabled === false;
+
+	// Arabic Sign Language toggle: disabled when Word Translation is off
+	$: isSignLanguageToggleDisabled = $__wordTranslationEnabled === false;
+
+	// Quran font selector: disabled in Arabic Sign Language mode, which uses its own font
+	$: isQuranFontSettingDisabled = $__signLanguageModeEnabled;
+
+	// Word translation selector: disabled in Arabic Sign Language mode, since word translations are not shown
+	$: isWordTranslationSettingDisabled = $__signLanguageModeEnabled;
+
+	// Font size sliders (Arabic word, word translation, verse translation): disabled on the Mushaf page, which has a fixed layout
+	$: isFontSizeSettingsDisabled = $__currentPage === 'mushaf';
 
 	// Go back to main settings and restore scroll position
 	function goBackToMainSettings() {
@@ -173,7 +189,9 @@
 
 		settingsDrawerOpacity = 'opacity-0';
 		settingsDrawerBackground = 'bg-transparent';
-		document.querySelector('.settings-backdrop').classList.add('opacityyy-10');
+
+		// Remove the border from the font settings block to avoid visual clutter when sliders are active
+		document.querySelector('#font-settings-block').classList.remove('border-t-2');
 
 		const selectedElement = document.getElementById(selector);
 		selectedElement.classList.remove('opacity-0', 'pointer-events-none');
@@ -189,9 +207,12 @@
 
 		settingsDrawerOpacity = 'opacity-100';
 		settingsDrawerBackground = 'bg-theme-bg';
-		document.querySelector('.settings-backdrop').classList.remove('opacityyy-10');
+
+		// Restore the border to the font settings block
+		document.querySelector('#font-settings-block').classList.add('border-t-2');
 	}
 
+	// Returns the font size id matching the given Tailwind class, or null if none match
 	function getFontSizeIdByClass(className) {
 		for (const key in selectableFontSizes) {
 			if (selectableFontSizes[key].value === className) {
@@ -201,12 +222,15 @@
 		return null;
 	}
 
+	// Hidden file input element used for importing settings
 	let fileInput;
 
+	// Opens the file picker for importing settings
 	function triggerImport() {
 		fileInput.click();
 	}
 
+	// Confirms with the user, then imports the selected settings file
 	function handleFileChange(event) {
 		const file = event.target.files[0];
 		if (file) {
@@ -281,11 +305,11 @@
 					<div class="border-b border-theme-accent/20"></div>
 
 					<!-- word-translation-toggle-setting -->
-					<div id="word-translation-toggle-setting" class={settingsBlockClasses}>
+					<div id="word-translation-toggle-setting" class="{settingsBlockClasses} {isWordTranslationToggleDisabled ? disabledClasses : ''}">
 						<div class="flex flex-row justify-between items-center">
 							<span class="block">Word Translation</span>
 
-							<label class="inline-flex items-center cursor-pointer {$__wordTransliterationEnabled === false && disabledClasses}">
+							<label class="inline-flex items-center cursor-pointer">
 								<input type="checkbox" value="" class="sr-only peer" checked={$__wordTranslationEnabled} on:click={(event) => updateSettings({ type: 'wordTranslationEnabled', value: event.target.checked })} />
 								<div class={toggleBtnClasses}></div>
 							</label>
@@ -296,10 +320,10 @@
 					<div class="border-b border-theme-accent/20"></div>
 
 					<!-- word-transliteration-toggle-setting -->
-					<div id="word-transliteration-toggle-setting" class="{settingsBlockClasses} {$__signLanguageModeEnabled && disabledClasses}">
+					<div id="word-transliteration-toggle-setting" class="{settingsBlockClasses} {isWordTransliterationSettingDisabled ? disabledClasses : ''}">
 						<div class="flex flex-row justify-between items-center">
 							<span class="block">Word Transliteration</span>
-							<label class="inline-flex items-center cursor-pointer {$__wordTranslationEnabled === false && disabledClasses}">
+							<label class="inline-flex items-center cursor-pointer">
 								<input type="checkbox" value="" class="sr-only peer" checked={$__wordTransliterationEnabled} on:click={(event) => updateSettings({ type: 'wordTransliterationEnabled', value: event.target.checked })} />
 								<div class={toggleBtnClasses}></div>
 							</label>
@@ -330,8 +354,8 @@
 					<div id="wide-website-layout-setting" class={settingsBlockClasses}>
 						<div class="flex flex-row justify-between items-center">
 							<span class="block">Wide Website Layout</span>
-							<label class="inline-flex items-center cursor-pointer {$__wordTranslationEnabled === false && disabledClasses}">
-								<input type="checkbox" value="" class="sr-only peer" checked={$__wideWesbiteLayoutEnabled} on:click={(event) => updateSettings({ type: 'wideWesbiteLayoutEnabled', value: event.target.checked })} />
+							<label class="inline-flex items-center cursor-pointer">
+								<input type="checkbox" value="" class="sr-only peer" checked={$__wideWebsiteLayoutEnabled} on:click={(event) => updateSettings({ type: 'wideWebsiteLayoutEnabled', value: event.target.checked })} />
 								<div class={toggleBtnClasses}></div>
 							</label>
 						</div>
@@ -341,10 +365,10 @@
 					<div class="border-b border-theme-accent/20"></div>
 
 					<!-- arabic-sign-language-setting -->
-					<div id="arabic-sign-language-setting" class={settingsBlockClasses}>
+					<div id="arabic-sign-language-setting" class="{settingsBlockClasses} {isSignLanguageToggleDisabled ? disabledClasses : ''}">
 						<div class="flex flex-row justify-between items-center">
 							<span class="block">Arabic Sign Language</span>
-							<label class="inline-flex items-center cursor-pointer {$__wordTranslationEnabled === false && disabledClasses}">
+							<label class="inline-flex items-center cursor-pointer">
 								<input type="checkbox" value="" class="sr-only peer" checked={$__signLanguageModeEnabled} on:click={(event) => updateSettings({ type: 'signLanguageModeEnabled', value: event.target.checked })} />
 								<div class={toggleBtnClasses}></div>
 							</label>
@@ -360,7 +384,7 @@
 
 				<div class="flex flex-col flex-wrap text-base">
 					<!-- quran-font-setting -->
-					<div id="quran-font-setting" class="{settingsBlockClasses} {settingsDrawerOpacity} {$__signLanguageModeEnabled && disabledClasses}">
+					<div id="quran-font-setting" class="{settingsBlockClasses} {settingsDrawerOpacity} {isQuranFontSettingDisabled ? disabledClasses : ''}">
 						<div class="flex flex-row justify-between items-center">
 							<div class="block">Quran Font</div>
 							<button class={selectorClasses} on:click={() => gotoIndividualSetting('quran-font')}>{selectableFontTypes[$__fontType].type} - {selectableFontTypes[$__fontType].font}</button>
@@ -371,7 +395,7 @@
 					<div class="border-b border-theme-accent/20 {settingsDrawerOpacity}"></div>
 
 					<!-- arabic-word-size-setting -->
-					<div id="arabic-word-size-setting" class="fontSizeSliders {settingsBlockClasses} {$__currentPage === 'mushaf' && disabledClasses}">
+					<div id="arabic-word-size-setting" class="fontSizeSliders {settingsBlockClasses} {isFontSizeSettingsDisabled ? disabledClasses : ''}">
 						<div class="flex flex-col justify-between space-y-4">
 							<span class="block">Arabic Word Size ({selectableFontSizes[arabicWordSizeValue].value.split('-')[1]})</span>
 							<div class="flex flex-col space-y-2 rounded-3xl w-full" role="group" on:mouseenter={() => onMouseEnter('arabic-word-size-setting')} on:mouseleave={() => onMouseLeave()}>
@@ -383,14 +407,14 @@
 					<div class="border-b border-theme-accent/20 {settingsDrawerOpacity}"></div>
 
 					<!-- word-translation-size-setting . -->
-					<div id="word-translation-size-setting" class="fontSizeSliders {settingsBlockClasses} {$__currentPage === 'mushaf' && disabledClasses}">
+					<div id="word-translation-size-setting" class="fontSizeSliders {settingsBlockClasses} {isFontSizeSettingsDisabled ? disabledClasses : ''}">
 						<div class="flex flex-col justify-between space-y-4">
 							<span class="block">
 								{$__signLanguageModeEnabled ? 'Sign Language Icon Size' : 'Word Translation/Transliteration Size'}
-								({selectableFontSizes[wordTranlationTransliterationSizeValue].value.split('-')[1]})
+								({selectableFontSizes[wordTranslationTransliterationSizeValue].value.split('-')[1]})
 							</span>
 							<div class="flex flex-col space-y-2 rounded-3xl w-full" role="group" on:mouseenter={() => onMouseEnter('word-translation-size-setting')} on:mouseleave={() => onMouseLeave()}>
-								<Range min="1" max={maxFontSizeAllowed} bind:value={wordTranlationTransliterationSizeValue} class={rangeClasses} />
+								<Range min="1" max={maxFontSizeAllowed} bind:value={wordTranslationTransliterationSizeValue} class={rangeClasses} />
 							</div>
 						</div>
 					</div>
@@ -398,11 +422,11 @@
 					<div class="border-b border-theme-accent/20 {settingsDrawerOpacity}"></div>
 
 					<!-- verse-translation-size-setting -->
-					<div id="verse-translation-size-setting" class="fontSizeSliders {settingsBlockClasses} {$__currentPage === 'mushaf' && disabledClasses}">
+					<div id="verse-translation-size-setting" class="fontSizeSliders {settingsBlockClasses} {isFontSizeSettingsDisabled ? disabledClasses : ''}">
 						<div class="flex flex-col justify-between space-y-4">
-							<span class="block">{term('verse')} Translation/Transliteration Size ({selectableFontSizes[verseTranlationTransliterationSizeValue].value.split('-')[1]})</span>
+							<span class="block">{term('verse')} Translation/Transliteration Size ({selectableFontSizes[verseTranslationTransliterationSizeValue].value.split('-')[1]})</span>
 							<div class="flex flex-col space-y-2 rounded-3xl w-full" role="group" on:mouseenter={() => onMouseEnter('verse-translation-size-setting')} on:mouseleave={() => onMouseLeave()}>
-								<Range min="1" max={maxFontSizeAllowed} bind:value={verseTranlationTransliterationSizeValue} class={rangeClasses} />
+								<Range min="1" max={maxFontSizeAllowed} bind:value={verseTranslationTransliterationSizeValue} class={rangeClasses} />
 							</div>
 						</div>
 					</div>
@@ -415,7 +439,7 @@
 
 				<div class="flex flex-col flex-wrap text-base">
 					<!-- word-translation-setting -->
-					<div id="word-translation-setting" class="{settingsBlockClasses} {$__signLanguageModeEnabled && disabledClasses}">
+					<div id="word-translation-setting" class="{settingsBlockClasses} {isWordTranslationSettingDisabled ? disabledClasses : ''}">
 						<div class="flex flex-row justify-between items-center">
 							<div class="block">Word Translation</div>
 							<button class={selectorClasses} on:click={() => gotoIndividualSetting('word-translation')}>{selectableWordTranslations[$__wordTranslation].language}</button>
