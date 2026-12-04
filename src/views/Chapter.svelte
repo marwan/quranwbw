@@ -11,7 +11,7 @@
 	import SideBySide from '$display/layouts/SideBySide.svelte';
 	import TranslationTransliteration from '$display/layouts/TranslationTransliteration.svelte';
 	import { inview } from 'svelte-inview';
-	import { parseURL } from '$utils/parseURL';
+	import { parseChapterVerseURL } from '$utils/parseChapterVerseURL';
 	import { fetchChapterData, fetchVerseTranslationData } from '$utils/fetchData';
 	import { quranMetaData } from '$data/quranMeta';
 	import { selectableDisplays } from '$data/selectableOptions';
@@ -50,7 +50,7 @@
 		__chapterNumber.set(+data.chapter);
 
 		// Parse URL to get the range of verses to load
-		[startVerse, endVerse] = parseURL();
+		[startVerse, endVerse] = parseChapterVerseURL();
 
 		// Fetch chapter data
 		chapterData = fetchChapterData({ chapter: $__chapterNumber });

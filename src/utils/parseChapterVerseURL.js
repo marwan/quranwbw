@@ -12,7 +12,7 @@ import { quranMetaData } from '$data/quranMeta';
 // /<chapter>-<verse> (e.g., /2-255)
 // /<chapter>.<verse> (e.g., /2.255)
 // And now supports URL parameter ?startVerse=<verse>
-export function parseURL() {
+export function parseChapterVerseURL() {
 	const chapterTotalVerses = quranMetaData[get(__chapterNumber)].verses;
 	const url = window.location.pathname;
 	const hash = window.location.hash.slice(1);
