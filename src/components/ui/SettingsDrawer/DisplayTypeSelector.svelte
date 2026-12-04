@@ -1,9 +1,30 @@
 <script>
 	import Radio from '$ui/FlowbiteSvelte/forms/Radio.svelte';
-	import { __displayType, __currentPage, __fontType, __signLanguageModeEnabled, __settingsSelectorModal } from '$utils/stores';
+	import { __displayType, __currentPage, __fontType, __signLanguageModeEnabled, __settingsSelectorModal, __lastRead } from '$utils/stores';
 	import { selectableDisplays } from '$data/selectableOptions';
 	import { selectedRadioOrCheckboxClasses, individualRadioClasses } from '$data/commonClasses';
-	import { displayTypeChangeHandler } from '$utils/displayTypeChangeHandler';
+	import { updateSettings } from '$utils/updateSettings';
+	import { goto } from '$app/navigation';
+
+	// Handles a display type change: mushaf opens the last read page, other modes leave mushaf (if on it) and save the setting
+	function displayTypeChangeHandler(displayId) {
+		// mushaf mode
+		if (displayId === 6) {
+			goto(`/page?id=${$__lastRead.page}`);
+			return;
+		}
+
+		// non-mushaf modes
+		if ([1, 2, 3, 4, 5, 7].includes(displayId)) {
+			// leave the mushaf page by going to the first visible verse
+			if ($__currentPage === 'mushaf') {
+				const [chapter, verse] = document.querySelector('.word').id.split(':');
+				goto(`/${chapter}/${verse}`);
+			}
+
+			updateSettings({ type: 'displayType', value: displayId });
+		}
+	}
 </script>
 
 <div class="grid gap-3 w-full">
