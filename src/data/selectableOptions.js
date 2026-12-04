@@ -4,7 +4,6 @@ export const selectableDisplays = {
 	1: {
 		displayID: 1,
 		displayName: 'Word By Word',
-		displayComponent: 'WBWDisplay',
 		layout: 'wbw',
 		continuous: false,
 		customClasses: null,
@@ -14,7 +13,6 @@ export const selectableDisplays = {
 	2: {
 		displayID: 2,
 		displayName: 'Normal',
-		displayComponent: 'NormalDisplay',
 		layout: 'normal',
 		continuous: false,
 		customClasses: null,
@@ -24,7 +22,6 @@ export const selectableDisplays = {
 	3: {
 		displayID: 3,
 		displayName: 'Continuous Word By Word',
-		displayComponent: 'ContinuousDisplay',
 		layout: 'wbw',
 		continuous: true,
 		customClasses: 'text-center direction-rtl',
@@ -34,7 +31,6 @@ export const selectableDisplays = {
 	4: {
 		displayID: 4,
 		displayName: 'Continuous Normal',
-		displayComponent: 'ContinuousDisplay',
 		layout: 'normal',
 		continuous: true,
 		customClasses: 'text-center direction-rtl',
@@ -44,7 +40,6 @@ export const selectableDisplays = {
 	5: {
 		displayID: 5,
 		displayName: 'Side By Side',
-		displayComponent: 'SideBySideDisplay',
 		layout: 'normal',
 		continuous: false,
 		customClasses: null,
@@ -61,7 +56,6 @@ export const selectableDisplays = {
 	7: {
 		displayID: 7,
 		displayName: 'Translation/Transliteration',
-		displayComponent: 'TranslationTransliteration',
 		layout: 'wbw',
 		continuous: false,
 		customClasses: null,
