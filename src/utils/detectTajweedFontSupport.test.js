@@ -7,18 +7,11 @@ vi.mock('$utils/tajweedFontProbe', () => ({ probeColrV1: vi.fn(), probeOtSvg: vi
 
 const probeOptions = { webKitMajorVersion: 26, colrV1Url: '/colrv1.woff2', otSvgUrl: '/otsvg.woff2' };
 
-// Supply the same measurements the real probe returns so the decision can be tested without a canvas.
-function probeResult(state) {
-	return { state, canvas: null, foreignObject: null, ratio: null, timings: {} };
-}
-
 beforeEach(() => {
 	localStorage.clear();
-	vi.spyOn(console, 'log').mockImplementation(() => {});
 });
 
 afterEach(() => {
-	vi.restoreAllMocks();
 	vi.mocked(probeColrV1).mockReset();
 	vi.mocked(probeOtSvg).mockReset();
 });
@@ -32,7 +25,7 @@ describe('detectTajweedFontSupport', () => {
 	});
 
 	test('reuses the successful COLRv1 probe result', async () => {
-		vi.mocked(probeColrV1).mockResolvedValue(probeResult('ok'));
+		vi.mocked(probeColrV1).mockResolvedValue('ok');
 		expect(await detectTajweedFontSupport(probeOptions)).toBe('colrv1');
 		expect(await detectTajweedFontSupport(probeOptions)).toBe('colrv1');
 		expect(probeColrV1).toHaveBeenCalledTimes(1);
@@ -40,8 +33,8 @@ describe('detectTajweedFontSupport', () => {
 	});
 
 	test.each(['blank', 'nocolor', 'bleed'])('checks OT-SVG when COLRv1 is %s', async (state) => {
-		vi.mocked(probeColrV1).mockResolvedValue(probeResult(state));
-		vi.mocked(probeOtSvg).mockResolvedValue(probeResult('ok'));
+		vi.mocked(probeColrV1).mockResolvedValue(state);
+		vi.mocked(probeOtSvg).mockResolvedValue('ok');
 		expect(await detectTajweedFontSupport(probeOptions)).toBe('otsvg');
 		expect(probeOtSvg).toHaveBeenCalledWith(probeOptions.otSvgUrl);
 	});

@@ -54,13 +54,6 @@ function countBands(data) {
 	});
 }
 
-// Combines the per-band measurements into one weighted color share.
-function total(bands) {
-	const ink = bands.reduce((sum, band) => sum + band.ink, 0);
-	const colored = bands.reduce((sum, band) => sum + band.colored, 0);
-	return { ink, colored, coloredShare: ink ? colored / ink : 0 };
-}
-
 // Uses the middle measurement as the baseline for an unusually colorful band.
 function median(values) {
 	const sorted = values.slice().sort((a, b) => a - b);
@@ -142,53 +135,33 @@ function foreignObjectProbe(buffer) {
 	});
 }
 
-// Returns { state: 'ok' | 'blank' | 'nocolor' | 'bleed', ... } for a COLRv1 font file, with per-size measurements and timings (ms).
+// Returns 'ok', 'blank', 'nocolor', or 'bleed' for a COLRv1 font file.
 // Bleeding = in any band, the foreignObject colored share is > bleedRatioThreshold × the canvas one, or any band (canvas or
 // foreignObject) is > bleedRatioThreshold × the normal colored share (median of the canvas bands).
 export async function probeColrV1(url) {
-	const timings = {};
-	let start = performance.now();
 	const buffer = await fetchFont(url);
-	timings.fetch = Math.round(performance.now() - start);
-
-	start = performance.now();
 	const canvasBands = await canvasProbe(buffer, 'tajweed-probe-colrv1');
-	timings.canvas = Math.round(performance.now() - start);
-	const canvas = total(canvasBands);
-	if (canvas.ink === 0) return { state: 'blank', canvas, foreignObject: null, ratio: null, bands: null, timings };
-	// glyphs drawn but without any of their Tajweed colors: as unusable as a blank font for the Tajweed Mushaf
-	if (canvas.colored === 0) return { state: 'nocolor', canvas, foreignObject: null, ratio: null, bands: null, timings };
+	if (!canvasBands.some((band) => band.ink > 0)) return 'blank';
+	if (!canvasBands.some((band) => band.colored > 0)) return 'nocolor';
 
-	start = performance.now();
-	const foBands = await foreignObjectProbe(buffer);
-	timings.foreignObject = Math.round(performance.now() - start);
-
+	const foreignObjectBands = await foreignObjectProbe(buffer);
 	// Ignore empty bands when establishing the expected share of colored ink.
 	const normalShare = median(canvasBands.filter((band) => band.ink > 0).map((band) => band.coloredShare));
-	const bands = probeBands.map(({ size }, i) => {
-		const canvasBand = canvasBands[i];
-		const foBand = foBands ? foBands[i] : null;
+	const hasBleed = canvasBands.some((canvasBand, index) => {
+		const foreignObjectBand = foreignObjectBands?.[index];
 		const ratios = [normalShare ? canvasBand.coloredShare / normalShare : 0];
-		if (foBand && foBand.ink) {
-			ratios.push(normalShare ? foBand.coloredShare / normalShare : 0);
-			if (canvasBand.coloredShare) ratios.push(foBand.coloredShare / canvasBand.coloredShare);
+		if (foreignObjectBand?.ink) {
+			ratios.push(normalShare ? foreignObjectBand.coloredShare / normalShare : 0);
+			if (canvasBand.coloredShare) ratios.push(foreignObjectBand.coloredShare / canvasBand.coloredShare);
 		}
-		return { size, canvasShare: canvasBand.coloredShare, foShare: foBand ? foBand.coloredShare : null, foInk: foBand ? foBand.ink : null, ratio: Math.max(...ratios) };
+		return Math.max(...ratios) > bleedRatioThreshold;
 	});
-	const ratio = Math.max(...bands.map((band) => band.ratio));
-	return { state: ratio > bleedRatioThreshold ? 'bleed' : 'ok', canvas, foreignObject: foBands ? total(foBands) : null, ratio, normalShare, bands, timings };
+	return hasBleed ? 'bleed' : 'ok';
 }
 
-// Returns { state: 'ok' | 'blank', ... } for an OT-SVG font file ('ok' when the check cannot run), with timings (ms)
+// Returns 'blank' when the SVG image draws no ink, or 'ok' when it draws ink or cannot be read.
 export async function probeOtSvg(url) {
-	const timings = {};
-	let start = performance.now();
 	const buffer = await fetchFont(url);
-	timings.fetch = Math.round(performance.now() - start);
-
-	start = performance.now();
-	const foBands = await foreignObjectProbe(buffer);
-	timings.foreignObject = Math.round(performance.now() - start);
-	const foreignObject = foBands ? total(foBands) : null;
-	return { state: foreignObject && foreignObject.ink === 0 ? 'blank' : 'ok', foreignObject, bands: foBands, timings };
+	const bands = await foreignObjectProbe(buffer);
+	return bands?.every((band) => band.ink === 0) ? 'blank' : 'ok';
 }
