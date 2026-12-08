@@ -1,56 +1,70 @@
 import { get } from 'svelte/store';
 import { mushafWordFontLink } from '$data/websiteSettings';
 import { selectableThemes } from '$data/options';
-import { __websiteTheme, __fontType } from '$utils/stores';
+import { __websiteTheme, __fontType, __tajweedFontSupport } from '$utils/stores';
 
-// Returns the Mushaf word font URL for a given page number
-export function getMushafWordFontLink(page) {
+// Maps renderer choices to versioned CDN files for each Mushaf page.
+const mushafFontVariants = {
+	colrv1: { basePath: 'COLRv1', fileSuffix: 'COLOR', version: 14 },
+	otsvgLight: { basePath: 'OT-SVG-LIGHT', fileSuffix: 'COLOR', version: 3 },
+	otsvgDark: { basePath: 'OT-SVG-DARK', fileSuffix: 'COLOR', version: 3 },
+	colrv1DarkFirefox: { basePath: 'COLRv1-Dark-FF', fileSuffix: 'COLOR', version: 14 },
+	colrv1DarkFirefoxNonColored: { basePath: 'COLRv1-Dark-FF-Non-Colored', fileSuffix: 'X', version: 10 }
+};
+
+// Returns the URL of one Mushaf font variant for a given page number
+export function getMushafFontVariantLink(variant, page) {
+	const { basePath, fileSuffix, version } = mushafFontVariants[variant];
 	const paddedPage = String(page).padStart(3, '0');
-	const isAppleLightThemeWithoutCOLRv1Support = [1, 2, 3].includes(get(__websiteTheme));
-	const isTajweedFontType = get(__fontType) === 3;
-	let basePath, fileName, fontVersion;
+	return `${mushafWordFontLink}/${basePath}/QCF4${paddedPage}_${fileSuffix}-Regular.woff2?version=${version}`;
+}
 
-	// Use OT-SVG fonts on iOS/macOS for specific light themes (Golden Glint, Classic Light, Silver Lining) when using Mushaf Tajweed fonts
-	// Certain iOS/macOS versions (notably iOS 26.2) have COLRv1 rendering bugs that cause incorrect or distorted colors, so OT-SVG is used as a fallback
-	if (isIOSorMac() && isAppleLightThemeWithoutCOLRv1Support && isTajweedFontType) {
-		basePath = 'OT-SVG-LIGHT';
-		fileName = `QCF4${paddedPage}_COLOR-Regular.woff2`;
-		fontVersion = 3;
+// Returns which Mushaf word font variant to use on this device. By default for the selected font type and theme;
+// callers can pass a specific font type and theme base.
+export function getMushafWordFontVariant(fontType = get(__fontType), darkTheme = isDarkTheme()) {
+	const isTajweedFontType = fontType === 3;
+	const isFirefoxWithDarkTheme = isFirefox() && darkTheme;
+
+	// COLRv1 is the default everywhere. On iOS/macOS some versions render its Tajweed colors wrongly (bleeding, e.g. iOS 18.0–18.3, 26.2–26.3)
+	// or not at all (iOS 17.0–17.1); ensureTajweedFontSupport() checks this once
+	// and only then switches to the OT-SVG fonts matching the theme's light or dark base (Vintage Sepia uses the light ones). OT-SVG is not the default because it is blank on iOS 17.5 and 27.
+	if (isAppleWebKit() && isTajweedFontType && get(__tajweedFontSupport) === 'otsvg') {
+		return darkTheme ? 'otsvgDark' : 'otsvgLight';
 	}
 
 	// Firefox cannot correctly handle multiple COLRv1 palettes in dark themes, resulting in missing or incorrect colors
 	// A dark-base COLRv1 font is used to ensure proper rendering
-	else if (isFirefoxDarkTajweed()) {
-		basePath = 'COLRv1-Dark-FF';
-		fileName = `QCF4${paddedPage}_COLOR-Regular.woff2`;
-		fontVersion = 14;
+	if (isFirefoxWithDarkTheme && isTajweedFontType) {
+		return 'colrv1DarkFirefox';
 	}
 
 	// The default COLRv1 font is based on a light Tajweed palette, which causing visibility problems for non-Tajweed words in certain themes
 	// A separate non-colored font variant is used as a workaround
-	else if (isFirefoxDarkNonTajweed()) {
-		basePath = 'COLRv1-Dark-FF-Non-Colored';
-		fileName = `QCF4${paddedPage}_X-Regular.woff2`;
-		fontVersion = 10;
+	if (isFirefoxWithDarkTheme && fontType === 2) {
+		return 'colrv1DarkFirefoxNonColored';
 	}
 
 	// Use standard COLRv1 fonts for all platforms, themes, and font types when no platform-specific or browser-specific rendering issues apply
-	else {
-		basePath = 'COLRv1';
-		fileName = `QCF4${paddedPage}_COLOR-Regular.woff2`;
-		fontVersion = 14;
-	}
-
-	return `${mushafWordFontLink}/${basePath}/${fileName}?version=${fontVersion}`;
+	return 'colrv1';
 }
 
+// Returns the Mushaf word font URL for a given page number
+export function getMushafWordFontLink(page) {
+	return getMushafFontVariantLink(getMushafWordFontVariant(), page);
+}
+
+// Detects the desktop Firefox renderer that needs separate dark palettes.
 export function isFirefox() {
 	return navigator.userAgent.toLowerCase().includes('firefox');
 }
 
+// Theme IDs can share a light or dark base, including custom themes.
+function isDarkTheme() {
+	return selectableThemes[get(__websiteTheme)]?.color === 'dark';
+}
+
 function isDarkFirefox() {
-	const theme = selectableThemes[get(__websiteTheme)];
-	return isFirefox() && theme?.color === 'dark';
+	return isFirefox() && isDarkTheme();
 }
 
 function isMushafFirefoxDark(fontType) {
@@ -95,7 +109,29 @@ function getOS() {
 	return null;
 }
 
+// Includes iPads that report a desktop user agent.
+export function isIOS() {
+	return getOS() === 'iOS';
+}
+
 export function isIOSorMac() {
 	const os = getOS();
 	return os === 'iOS' || os === 'macOS';
+}
+
+// Apple's WebKit engine, where the Tajweed color font issues happen: every iOS/iPadOS browser (they all use WebKit)
+// and Safari on macOS. Chrome, Edge and Firefox on macOS use their own engines and are not affected.
+export function isAppleWebKit() {
+	const os = getOS();
+	if (os === 'iOS') return true;
+	const userAgent = navigator.userAgent;
+	return os === 'macOS' && /Version\/[0-9.]+.*Safari\//.test(userAgent) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(userAgent);
+}
+
+// Returns the major version of Apple's WebKit from the user agent, or null when it cannot be read.
+// Safari freezes the OS version in its user agent (iOS 27 still reports "iPhone OS 18_7") but exposes "Version/27.0".
+// Other iOS browsers (Chrome "CriOS", Firefox "FxiOS", Edge "EdgiOS") have no "Version/" token but report the real iOS version.
+export function getAppleWebKitMajorVersion(userAgent = navigator.userAgent) {
+	const versions = [userAgent.match(/Version\/(\d+)/), userAgent.match(/(?:iPhone|CPU) OS (\d+)_/)].filter(Boolean).map((match) => Number(match[1]));
+	return versions.length ? Math.max(...versions) : null;
 }
