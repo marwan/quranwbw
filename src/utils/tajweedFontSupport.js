@@ -15,7 +15,6 @@ import { clearTajweedFontCache } from '$utils/tajweedFontCache';
 // so a browser or iOS update runs the check again.
 
 const probePage = 2; // the check draws lines 10-11 of Mushaf page 2
-const logPrefix = '[tajweed-fonts]';
 // The two Mushaf font options in selectableFontTypes.
 const tajweedFontType = 3;
 const nonTajweedFontType = 2;
@@ -28,15 +27,9 @@ let pendingCheck = null;
 // Timestamp used to avoid retrying a failed request on every rerender.
 let lastFailedCheckAt = null;
 
-// Keeps the reader’s compatibility messages grouped in the browser console.
-function log(...args) {
-	console.log(logPrefix, ...args);
-}
-
 // Resolves the probe fonts and handles failures at the reader boundary.
 async function detectSupport() {
 	const webKitMajorVersion = getAppleWebKitMajorVersion();
-	log('user agent:', navigator.userAgent, '| WebKit major:', webKitMajorVersion);
 
 	try {
 		return await detectTajweedFontSupport({
@@ -46,7 +39,6 @@ async function detectSupport() {
 		});
 	} catch (error) {
 		// A network or decoding failure leaves the result uncached so a later check can retry.
-		console.warn(logPrefix, 'check failed, using colrv1 for now', error);
 		window.rybbit?.error(error);
 		lastFailedCheckAt = Date.now();
 		return null;
@@ -58,7 +50,6 @@ function applySupport(support) {
 	__tajweedFontSupport.set(support);
 
 	if (support === 'none' && get(__fontType) === tajweedFontType) {
-		log('Tajweed colors cannot be displayed → switching to the non-Tajweed Mushaf font');
 		updateSettings({ type: 'fontType', value: nonTajweedFontType });
 		showAlert(`Tajweed fonts are not supported on your browser. Please try updating ${isIOS() ? 'iOS' : 'macOS'}.`, get(__settingsDrawerHidden) ? '' : 'settings-drawer');
 	}
@@ -92,7 +83,6 @@ export function ensureTajweedFontSupport() {
 // Forgets the cached result and checks again (when the user switches the Tajweed compatibility mode back to auto).
 // The check itself only runs if the Tajweed Mushaf font is in use; otherwise it runs the next time it is selected.
 export function rerunTajweedFontCheck() {
-	log('auto mode selected → forgetting the cached result and checking again');
 	lastFailedCheckAt = null;
 	clearTajweedFontCache();
 	pendingCheck = null;

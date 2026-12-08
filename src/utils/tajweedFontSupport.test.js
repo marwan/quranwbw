@@ -27,11 +27,8 @@ function mockDevice(userAgent, platform) {
 	vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);
 }
 
-const probe = (state) => ({ state, canvas: null, foreignObject: null, ratio: null, timings: {} });
-
 beforeEach(() => {
 	localStorage.clear();
-	vi.spyOn(console, 'log').mockImplementation(() => {});
 	mockDevice(userAgents.safariIOS26, 'iPhone');
 });
 
@@ -54,33 +51,33 @@ describe('ensureTajweedFontSupport', () => {
 	});
 
 	test('a correct COLRv1 rendering keeps COLRv1', async () => {
-		vi.mocked(probeColrV1).mockResolvedValue(probe('ok'));
+		vi.mocked(probeColrV1).mockResolvedValue('ok');
 		expect(await ensureTajweedFontSupport()).toBe('colrv1');
 		expect(probeOtSvg).not.toHaveBeenCalled();
 	});
 
 	test('bleeding or blank COLRv1 switches to OT-SVG when OT-SVG renders', async () => {
-		vi.mocked(probeColrV1).mockResolvedValue(probe('bleed'));
-		vi.mocked(probeOtSvg).mockResolvedValue(probe('ok'));
+		vi.mocked(probeColrV1).mockResolvedValue('bleed');
+		vi.mocked(probeOtSvg).mockResolvedValue('ok');
 		expect(await ensureTajweedFontSupport()).toBe('otsvg');
 
 		__tajweedFontSupport.set(null);
 		localStorage.clear();
-		vi.mocked(probeColrV1).mockResolvedValue(probe('blank'));
+		vi.mocked(probeColrV1).mockResolvedValue('blank');
 		expect(await ensureTajweedFontSupport()).toBe('otsvg');
 	});
 
 	test('when neither format renders, switches to the non-Tajweed font and tells the user', async () => {
-		vi.mocked(probeColrV1).mockResolvedValue(probe('bleed'));
-		vi.mocked(probeOtSvg).mockResolvedValue(probe('blank'));
+		vi.mocked(probeColrV1).mockResolvedValue('bleed');
+		vi.mocked(probeOtSvg).mockResolvedValue('blank');
 		expect(await ensureTajweedFontSupport()).toBe('none');
 		expect(updateSettings).toHaveBeenCalledWith({ type: 'fontType', value: 2 });
 		expect(showAlert).toHaveBeenCalledTimes(1);
 	});
 
 	test('caches the result per user agent and runs the check only once', async () => {
-		vi.mocked(probeColrV1).mockResolvedValue(probe('bleed'));
-		vi.mocked(probeOtSvg).mockResolvedValue(probe('ok'));
+		vi.mocked(probeColrV1).mockResolvedValue('bleed');
+		vi.mocked(probeOtSvg).mockResolvedValue('ok');
 		await Promise.all([ensureTajweedFontSupport(), ensureTajweedFontSupport()]);
 		expect(probeColrV1).toHaveBeenCalledTimes(1);
 
@@ -92,14 +89,13 @@ describe('ensureTajweedFontSupport', () => {
 		// browser update: different user agent, the check runs again
 		__tajweedFontSupport.set(null);
 		mockDevice(userAgents.safariIOS26.replace('Version/26.2', 'Version/26.4'), 'iPhone');
-		vi.mocked(probeColrV1).mockResolvedValue(probe('ok'));
+		vi.mocked(probeColrV1).mockResolvedValue('ok');
 		expect(await ensureTajweedFontSupport()).toBe('colrv1');
 		expect(probeColrV1).toHaveBeenCalledTimes(2);
 	});
 
 	test('a failed check keeps COLRv1 and is not cached', async () => {
 		vi.useFakeTimers({ now: 0 });
-		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		vi.mocked(probeColrV1).mockRejectedValue(new Error('offline'));
 		expect(await ensureTajweedFontSupport()).toBe('colrv1');
 		expect(localStorage.getItem('tajweedFontSupport')).toBeNull();
@@ -120,7 +116,6 @@ describe('ensureTajweedFontSupport', () => {
 describe('review fixes', () => {
 	test('a check that never settles falls back to COLRv1 after the timeout, without caching', async () => {
 		vi.useFakeTimers({ now: 0 });
-		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		vi.mocked(probeColrV1).mockReturnValue(new Promise(() => {}));
 		const result = ensureTajweedFontSupport();
 		await vi.advanceTimersByTimeAsync(10000);
@@ -136,7 +131,6 @@ describe('review fixes', () => {
 describe('after a failed check', () => {
 	test('COLRv1 is used without storing it, then the check is retried after a minute', async () => {
 		vi.useFakeTimers({ now: 0 });
-		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		vi.mocked(probeColrV1).mockRejectedValueOnce(new Error('offline'));
 		expect(await ensureTajweedFontSupport()).toBe('colrv1');
 		expect(get(__tajweedFontSupport)).toBeNull();
@@ -147,8 +141,8 @@ describe('after a failed check', () => {
 
 		// a minute later the check runs again and its result is kept
 		vi.advanceTimersByTime(60000);
-		vi.mocked(probeColrV1).mockResolvedValueOnce(probe('bleed'));
-		vi.mocked(probeOtSvg).mockResolvedValueOnce(probe('ok'));
+		vi.mocked(probeColrV1).mockResolvedValueOnce('bleed');
+		vi.mocked(probeOtSvg).mockResolvedValueOnce('ok');
 		expect(await ensureTajweedFontSupport()).toBe('otsvg');
 		expect(probeColrV1).toHaveBeenCalledTimes(2);
 		expect(get(__tajweedFontSupport)).toBe('otsvg');
@@ -158,8 +152,8 @@ describe('after a failed check', () => {
 
 describe('COLRv1 drawn without colors', () => {
 	test('is treated like a broken COLRv1: OT-SVG is used when it renders', async () => {
-		vi.mocked(probeColrV1).mockResolvedValue(probe('nocolor'));
-		vi.mocked(probeOtSvg).mockResolvedValue(probe('ok'));
+		vi.mocked(probeColrV1).mockResolvedValue('nocolor');
+		vi.mocked(probeOtSvg).mockResolvedValue('ok');
 		expect(await ensureTajweedFontSupport()).toBe('otsvg');
 	});
 });
