@@ -1,7 +1,7 @@
 import { get } from 'svelte/store';
 import { mushafWordFontLink } from '$data/websiteSettings';
 import { selectableThemes } from '$data/options';
-import { __websiteTheme, __fontType, __tajweedFontSupport } from '$utils/stores';
+import { __websiteTheme, __fontType, __tajweedFontSupport, __tajweedCompatibilityMode } from '$utils/stores';
 
 // Maps renderer choices to versioned CDN files for each Mushaf page.
 const mushafFontVariants = {
@@ -19,16 +19,23 @@ export function getMushafFontVariantLink(variant, page) {
 	return `${mushafWordFontLink}/${basePath}/QCF4${paddedPage}_${fileSuffix}-Regular.woff2?version=${version}`;
 }
 
+// Returns the Tajweed color font format used on Apple devices: the one picked in the Tajweed compatibility mode setting,
+// or in "auto" mode the result of ensureTajweedFontSupport() (null while unknown)
+function getTajweedFontFormat() {
+	const mode = get(__tajweedCompatibilityMode);
+	return ['colrv1', 'otsvg'].includes(mode) ? mode : get(__tajweedFontSupport);
+}
+
 // Returns which Mushaf word font variant to use on this device. By default for the selected font type and theme;
-// callers can pass a specific font type and theme base.
+// the offline download passes every font type and theme base explicitly to get all the files the device may need.
 export function getMushafWordFontVariant(fontType = get(__fontType), darkTheme = isDarkTheme()) {
 	const isTajweedFontType = fontType === 3;
 	const isFirefoxWithDarkTheme = isFirefox() && darkTheme;
 
 	// COLRv1 is the default everywhere. On iOS/macOS some versions render its Tajweed colors wrongly (bleeding, e.g. iOS 18.0–18.3, 26.2–26.3)
-	// or not at all (iOS 17.0–17.1); ensureTajweedFontSupport() checks this once
+	// or not at all (iOS 17.0–17.1); ensureTajweedFontSupport() checks this once (or the user picks a format in the Tajweed compatibility mode setting)
 	// and only then switches to the OT-SVG fonts matching the theme's light or dark base (Vintage Sepia uses the light ones). OT-SVG is not the default because it is blank on iOS 17.5 and 27.
-	if (isAppleWebKit() && isTajweedFontType && get(__tajweedFontSupport) === 'otsvg') {
+	if (isAppleWebKit() && isTajweedFontType && getTajweedFontFormat() === 'otsvg') {
 		return darkTheme ? 'otsvgDark' : 'otsvgLight';
 	}
 
