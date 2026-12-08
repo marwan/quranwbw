@@ -1,18 +1,18 @@
-// Pixel checks for the Mushaf Tajweed color fonts (framework free).
+// Pixel checks for the Mushaf Tajweed color fonts.
 //
 // Measured on real iPhones (BrowserStack, Safari iOS 14 → 27):
-// - COLRv1 is BLANK on iOS 17.0–17.1: canvas fillText() draws nothing either, so a canvas check sees it.
-// - COLRv1 colors BLEED on iOS 18.0–18.3 and 26.2–26.3 (whole words take the tajweed color). Canvas fillText()
-//   is still correct, but the same text laid out as HTML inside an <svg><foreignObject> image reproduces the
-//   bleed: its colored/ink share is ~2.5× the canvas one (1.0× everywhere else).
-// - OT-SVG is BLANK on iOS 18.0–18.3 inside a foreignObject image too (detectable). On iOS 17.5 and 27 it is blank
-//   in the page only, which no JavaScript check can see.
+// - COLRv1 draws no ink on iOS 17.0–17.1. The canvas check catches this through fillText().
+// - COLRv1 colors bleed on iOS 18.0–18.3 and 26.2–26.3 (whole words take the Tajweed color). Canvas fillText()
+//   rendered correctly on those versions. Laying the same text out as HTML inside an <svg><foreignObject> image
+//   reproduced the bleed, with about 2.5× the share of colored ink measured in the canvas.
+// - OT-SVG draws no ink inside a foreignObject image on iOS 18.0–18.3. On iOS 17.5 and 27 the image readback
+//   misses the blank rendering seen on the page.
 //
-// The check draws lines 10 and 11 of Mushaf page 2 (end of 2:1 to the start of 2:3), INCLUDING the verse-end ornaments:
-// the bleeding comes from the color of a multi-colored glyph leaking into the next words, so a text without an ornament
+// The check draws lines 10 and 11 of Mushaf page 2 (end of 2:1 to the start of 2:3), including the verse-end ornaments.
+// The bleeding comes from the color of a multi-colored glyph leaking into the next words, so a text without an ornament
 // (e.g. verse 2:4 alone) does not reproduce it (verified on iOS 18.0.1 and 26.3).
 // The bleeding also depends on the rendered glyph size (page zoom triggers it on iOS 17.5), so both lines are drawn
-// in several bands of different font sizes, in ONE canvas and ONE SVG image to keep the cost of a single check.
+// at several font sizes in a single canvas and a single SVG image to limit the cost of each check.
 
 // Groups the font’s glyph codes into words with spaces preserved between them.
 const codepoints = (...groups) => groups.map((group) => group.map((code) => String.fromCharCode(code)).join('')).join(' ');
@@ -32,11 +32,14 @@ const probeBands = fontSizes.reduce((bands, size) => {
 // The last band ends at the bottom of the canvas and the SVG.
 const canvasHeight = probeBands[probeBands.length - 1].y + probeBands[probeBands.length - 1].height;
 
-// A colored share this many times above the normal one (or the canvas one) means colors are bleeding (measured: 1.00 vs 2.51)
+// A band's colored share is its colored pixel count divided by its ink pixel count (see countBands).
+// Flag bleed if a share is more than 1.6× its reference (the canvas median or the canvas share at the same size).
+// Example foreignObject-to-canvas ratios measured on iOS were 1.00 for a healthy band and 2.51 with bleed.
 const bleedRatioThreshold = 1.6;
 
-// Counts, per band, the pixels that differ from the grey background (ink) and, among them, the colored ones.
-// A grey background (instead of white) keeps white or transparent glyph paint distinguishable.
+// Count a pixel as ink when the sum of its RGB distances from grey (128, 128, 128) exceeds 30.
+// Ink counts as colored when its highest and lowest RGB channels differ by more than 30.
+// White glyphs show up against grey, while transparent glyphs leave the grey background intact.
 function countBands(data) {
 	return probeBands.map(({ y, height }) => {
 		let ink = 0;
@@ -54,7 +57,8 @@ function countBands(data) {
 	});
 }
 
-// Uses the middle measurement as the baseline for an unusually colorful band.
+// Take the middle of the measured shares to limit the effect of outlying font sizes.
+// For an even number of shares, take the upper of the two middle values.
 function median(values) {
 	const sorted = values.slice().sort((a, b) => a - b);
 	return sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
@@ -71,15 +75,16 @@ function greyCanvas() {
 	return context;
 }
 
-// Encodes the font for the SVG image in chunks to stay within argument limits.
+// Encode the WOFF2 bytes for the SVG image's @font-face data URL.
 function toBase64(buffer) {
 	const bytes = new Uint8Array(buffer);
 	let binary = '';
+	// Convert 32 KiB at a time because apply passes each byte as a separate argument.
 	for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
 	return btoa(binary);
 }
 
-// Reads the font bytes once so the two probes can use the same response.
+// Read the font bytes so the canvas and SVG renderers can reuse them.
 async function fetchFont(url) {
 	const response = await fetch(url);
 	if (!response.ok) throw new Error(`Font request failed (${response.status})`);
@@ -136,8 +141,7 @@ function foreignObjectProbe(buffer) {
 }
 
 // Returns 'ok', 'blank', 'nocolor', or 'bleed' for a COLRv1 font file.
-// Bleeding = in any band, the foreignObject colored share is > bleedRatioThreshold × the canvas one, or any band (canvas or
-// foreignObject) is > bleedRatioThreshold × the normal colored share (median of the canvas bands).
+// Compare canvas and SVG image rendering to catch missing colors and bleed that can vary by font size.
 export async function probeColrV1(url) {
 	const buffer = await fetchFont(url);
 	const canvasBands = await canvasProbe(buffer, 'tajweed-probe-colrv1');
@@ -159,7 +163,8 @@ export async function probeColrV1(url) {
 	return hasBleed ? 'bleed' : 'ok';
 }
 
-// Returns 'blank' when the SVG image draws no ink, or 'ok' when it draws ink or cannot be read.
+// The OT-SVG check only looks for missing glyphs. It returns 'blank' when the SVG image draws no ink.
+// If the image draws ink or cannot be read, it returns 'ok'.
 export async function probeOtSvg(url) {
 	const buffer = await fetchFont(url);
 	const bands = await foreignObjectProbe(buffer);
