@@ -55,7 +55,8 @@
 	// registered ahead of time, and a page is ready to show as soon as it is navigated to. The neighbours only
 	// start once the current font is ready, so they never compete with it for bandwidth on slow connections.
 	// Failures are ignored here, loadFont drops the failed entry so WordsBlock retries when the page opens.
-	// The font URLs depend on the Tajweed color font format the device can display, so wait for that check first.
+	// On Apple WebKit with the Tajweed Mushaf font selected, wait for format detection before building the font URLs.
+	// The helper resolves immediately when detection does not apply or the format is already known.
 	async function prefetchPageFonts(currentPage) {
 		await ensureTajweedFontSupport();
 		const load = (thisPage) => {
