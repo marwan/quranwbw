@@ -1,12 +1,13 @@
 import { writable } from 'svelte/store';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { getAppleWebKitMajorVersion, getMushafWordFontLink, getMushafWordFontVariant, isAppleWebKit } from './getMushafWordFontLink';
-import { __fontType, __tajweedFontSupport, __websiteTheme } from '$utils/stores';
+import { __fontType, __tajweedCompatibilityMode, __tajweedFontSupport, __websiteTheme } from '$utils/stores';
 
 vi.mock('$utils/stores', () => ({
 	__websiteTheme: writable(1),
 	__fontType: writable(3),
-	__tajweedFontSupport: writable(null)
+	__tajweedFontSupport: writable(null),
+	__tajweedCompatibilityMode: writable('auto')
 }));
 
 // user agents captured on BrowserStack real devices
@@ -30,6 +31,7 @@ afterEach(() => {
 	__websiteTheme.set(1);
 	__fontType.set(3);
 	__tajweedFontSupport.set(null);
+	__tajweedCompatibilityMode.set('auto');
 });
 
 describe('getAppleWebKitMajorVersion', () => {
@@ -82,9 +84,23 @@ describe('getMushafWordFontLink with the Tajweed font', () => {
 		}
 	});
 
+	test('a manual compatibility mode overrides the check result', () => {
+		mockDevice(userAgents.safariIOS26, 'iPhone');
+		__tajweedCompatibilityMode.set('otsvg');
+		expect(getMushafWordFontVariant()).toBe('otsvgLight');
+		__tajweedFontSupport.set('otsvg');
+		__tajweedCompatibilityMode.set('colrv1');
+		expect(getMushafWordFontVariant()).toBe('colrv1');
+
+		// back to auto: the check result is used again
+		__tajweedCompatibilityMode.set('auto');
+		expect(getMushafWordFontVariant()).toBe('otsvgLight');
+	});
+
 	test('OT-SVG is never used with non-Tajweed fonts or on non-Apple devices', () => {
 		mockDevice(userAgents.safariIOS26, 'iPhone');
 		__tajweedFontSupport.set('otsvg');
+		__tajweedCompatibilityMode.set('otsvg');
 		__fontType.set(2);
 		expect(getMushafWordFontLink(2)).toContain('/COLRv1/');
 		__fontType.set(3);

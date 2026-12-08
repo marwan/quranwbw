@@ -32,7 +32,8 @@ import {
 	__signLanguageModeEnabled,
 	__offlineModeSettings,
 	__homepageLayoutPreferences,
-	__readingHistory
+	__readingHistory,
+	__tajweedCompatibilityMode
 } from '$utils/stores';
 import { fetchChapterData, fetchVerseTranslationData } from '$utils/fetchData';
 import { queueReadingHistoryUpdate, removeReadingHistoryEntry } from '$utils/readingHistoryHandler';
@@ -340,6 +341,13 @@ export function updateSettings(props) {
 		case 'signLanguageModeEnabled':
 			__signLanguageModeEnabled.set(props.value);
 			userSettings.displaySettings.signLanguageModeEnabled = props.value;
+			break;
+
+		// for the Tajweed compatibility mode
+		case 'tajweedCompatibilityMode':
+			__tajweedCompatibilityMode.set(props.value);
+			userSettings.displaySettings.tajweedCompatibilityMode = props.value;
+			trackEvent = true;
 			break;
 
 		// for offline mode settings
