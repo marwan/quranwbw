@@ -1,6 +1,6 @@
 import { writable } from 'svelte/store';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { getAppleWebKitMajorVersion, getMushafWordFontLink, getMushafWordFontVariant, isAppleWebKit } from './getMushafWordFontLink';
+import { getAppleWebKitMajorVersion, getMushafOfflineFontVariants, getMushafWordFontLink, getMushafWordFontVariant, isAppleWebKit } from './getMushafWordFontLink';
 import { __fontType, __tajweedCompatibilityMode, __tajweedFontSupport, __websiteTheme } from '$utils/stores';
 
 vi.mock('$utils/stores', () => ({
@@ -106,6 +106,34 @@ describe('getMushafWordFontLink with the Tajweed font', () => {
 		__fontType.set(3);
 		mockDevice(userAgents.chromeWindows, 'Win32');
 		expect(getMushafWordFontLink(2)).toContain('/COLRv1/');
+	});
+});
+
+describe('getMushafOfflineFontVariants', () => {
+	const firefoxWindows = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:131.0) Gecko/20100101 Firefox/131.0';
+
+	test('one shared COLRv1 file when both Mushaf fonts use it', () => {
+		mockDevice(userAgents.chromeWindows, 'Win32');
+		expect(getMushafOfflineFontVariants()).toEqual(['colrv1']);
+		mockDevice(userAgents.safariIOS26, 'iPhone');
+		__tajweedFontSupport.set('colrv1');
+		expect(getMushafOfflineFontVariants()).toEqual(['colrv1']);
+	});
+
+	test('the non-Tajweed COLRv1 and both Tajweed OT-SVG files when OT-SVG is used, whatever font and theme are selected now', () => {
+		mockDevice(userAgents.safariIOS26, 'iPhone');
+		__tajweedFontSupport.set('otsvg');
+		__fontType.set(2);
+		expect(getMushafOfflineFontVariants()).toEqual(['colrv1', 'otsvgLight', 'otsvgDark']);
+		__websiteTheme.set(6);
+		expect(getMushafOfflineFontVariants()).toEqual(['colrv1', 'otsvgLight', 'otsvgDark']);
+	});
+
+	test('the light and dark theme variants on Firefox, whatever theme is selected now', () => {
+		mockDevice(firefoxWindows, 'Win32');
+		expect(getMushafOfflineFontVariants()).toEqual(['colrv1', 'colrv1DarkFirefoxNonColored', 'colrv1DarkFirefox']);
+		__websiteTheme.set(6);
+		expect(getMushafOfflineFontVariants()).toEqual(['colrv1', 'colrv1DarkFirefoxNonColored', 'colrv1DarkFirefox']);
 	});
 });
 
