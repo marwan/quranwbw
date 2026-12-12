@@ -383,8 +383,8 @@
 						<p class={settingsDescriptionClasses}>Multiple Quranic fonts to choose from depending on your mushaf or region preference.</p>
 					</div>
 
-					<!-- tajweed compatibility mode, only shown on Apple devices (iOS, iPadOS, Safari on macOS) where the Tajweed color fonts may not render correctly -->
-					{#if isAppleWebKit()}
+					<!-- Keep this available with either Mushaf font so users can change formats after an automatic fallback. -->
+					{#if isAppleWebKit() && [2, 3].includes($__fontType)}
 						<div class="border-b border-theme-accent/20 {settingsDrawerOpacity}"></div>
 
 						<!-- tajweed-compatibility-mode-setting -->
