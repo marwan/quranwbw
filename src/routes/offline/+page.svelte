@@ -25,8 +25,8 @@
 	// Chapter and Quran pages count
 	const totalChapters = 114;
 	const totalPages = 604;
-	// Limits simultaneous HTTP requests while a reading pack is being cached.
-	const downloadBatchSize = 8;
+	// Limits how many URLs a reading pack can cache at once.
+	const maxConcurrentDownloads = 8;
 
 	// Track download state
 	let isRegistering = false;
@@ -185,25 +185,44 @@
 		updateSettings({ type: 'offlineModeSettings', value: offlineModeSettings });
 	}
 
-	// Waits for each batch to settle before updating the pack’s downloaded state.
-	async function cacheOfflineUrls(urls, cacheName, onCached = () => {}) {
+	// Start the next URL as soon as a worker finishes its current one.
+	async function cacheOfflineUrls(urls, cacheName, { onCached = () => {}, reuseCachedFonts = false } = {}) {
 		const cache = await caches.open(cacheName);
-		for (let index = 0; index < urls.length; index += downloadBatchSize) {
-			const results = await Promise.allSettled(urls.slice(index, index + downloadBatchSize).map(async (url) => {
-				if (!(await cache.match(url))) {
-					// The service worker lets explicit reloads go directly to the network.
-					const request = new Request(url, { cache: 'reload' });
-					try {
-						await cache.add(request);
-					} catch {
-						await cache.add(request);
+		let nextIndex = 0;
+		let downloadFailed = false;
+
+		async function cacheNextUrls() {
+			try {
+				while (!downloadFailed && nextIndex < urls.length) {
+					const url = urls[nextIndex++];
+					if (!(await cache.match(url))) {
+						// Copy a previously cached response for the exact versioned font URL into this pack.
+						const cachedFont = reuseCachedFonts ? await caches.match(url) : undefined;
+						if (cachedFont?.ok) {
+							await cache.put(url, cachedFont);
+						} else {
+							// The service worker lets explicit reloads go directly to the network.
+							const request = new Request(url, { cache: 'reload' });
+							try {
+								await cache.add(request);
+							} catch {
+								await cache.add(request);
+							}
+						}
 					}
+					onCached();
 				}
-				onCached();
-			}));
-			const failure = results.find((result) => result.status === 'rejected');
-			if (failure) throw failure.reason;
+			} catch (error) {
+				downloadFailed = true;
+				throw error;
+			}
 		}
+
+		// Let active writes finish before reporting a failure.
+		const workers = Array.from({ length: Math.min(maxConcurrentDownloads, urls.length) }, cacheNextUrls);
+		const results = await Promise.allSettled(workers);
+		const failure = results.find((result) => result.status === 'rejected');
+		if (failure) throw failure.reason;
 	}
 
 	// Helper to delete specific cache
@@ -481,7 +500,7 @@
 			onCached();
 
 			const chapterRoutes = Array.from({ length: totalChapters }, (_, i) => `/${i + 1}`);
-			await cacheOfflineUrls(chapterRoutes, 'quranwbw-chapter-data', onCached);
+			await cacheOfflineUrls(chapterRoutes, 'quranwbw-chapter-data', { onCached });
 
 			await downloadChapterAndVerseTranslationData({});
 			onCached();
@@ -528,7 +547,7 @@
 			onCached();
 
 			const fontUrls = Array.from({ length: totalPages }, (_, index) => fontVariants.map((variant) => getMushafFontVariantLink(variant, index + 1))).flat();
-			await cacheOfflineUrls(fontUrls, 'quranwbw-mushaf-data', onCached);
+			await cacheOfflineUrls(fontUrls, 'quranwbw-mushaf-data', { onCached, reuseCachedFonts: true });
 
 			await downloadChapterAndVerseTranslationData({ fontType: [2, 3] });
 			onCached();
@@ -687,7 +706,7 @@
 	// Both reading packs share these fonts and keep them until all offline data is removed.
 	async function downloadReadingFonts() {
 		const fontUrls = new Set([chapterHeaderFontLink, ...Object.values(bismillahFontMap).map(getBismillahFontLink)]);
-		await cacheOfflineUrls([...fontUrls], 'quranwbw-reading-fonts');
+		await cacheOfflineUrls([...fontUrls], 'quranwbw-reading-fonts', { reuseCachedFonts: true });
 	}
 
 	__currentPage.set('Offline Mode (Beta)');
