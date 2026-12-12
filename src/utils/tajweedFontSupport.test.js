@@ -148,6 +148,16 @@ describe('ensureTajweedFontSupport', () => {
 		expect(probeColrV1).toHaveBeenCalledTimes(1);
 	});
 
+	test('the offline download can check while the non-Tajweed font is selected, without switching fonts', async () => {
+		__fontType.set(2);
+		vi.mocked(probeColrV1).mockResolvedValue('bleed');
+		vi.mocked(probeOtSvg).mockResolvedValue('blank');
+		expect(await ensureTajweedFontSupport({ anyFontType: true })).toBe('none');
+		expect(get(__tajweedFontSupport)).toBe('none');
+		expect(updateSettings).not.toHaveBeenCalled();
+		expect(showAlert).not.toHaveBeenCalled();
+	});
+
 	test('a manual mode does not run anything for non-Tajweed fonts', async () => {
 		__tajweedCompatibilityMode.set('otsvg');
 		__fontType.set(2);

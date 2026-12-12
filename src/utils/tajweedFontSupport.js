@@ -81,9 +81,10 @@ function applySupport(support) {
 
 // Resolves once the Tajweed font format is known. Only Apple devices using the Tajweed Mushaf font are checked;
 // everyone else resolves immediately and keeps the existing font selection.
+// anyFontType checks even when another font is selected (the offline download needs the Tajweed font files either way).
 // A format picked in the Tajweed compatibility mode setting is used as is: no check and no 'none' fallback.
-export function ensureTajweedFontSupport() {
-	if (!isAppleWebKit() || get(__fontType) !== tajweedFontType) return Promise.resolve(null);
+export function ensureTajweedFontSupport({ anyFontType = false } = {}) {
+	if (!isAppleWebKit() || (!anyFontType && get(__fontType) !== tajweedFontType)) return Promise.resolve(null);
 
 	const mode = get(__tajweedCompatibilityMode);
 	if (['colrv1', 'otsvg'].includes(mode)) return Promise.resolve(mode);

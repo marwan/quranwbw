@@ -8,8 +8,7 @@
 
 	import { __currentPage, __chapterNumber, __fontType, __websiteTheme } from '$utils/stores';
 	import { isFirefoxDarkTajweed } from '$utils/getMushafWordFontLink';
-	import { staticEndpoint } from '$data/websiteSettings';
-	import { bismillahFontMap } from '$data/bismillahFontMap';
+	import { bismillahFontMap, getBismillahFontLink } from '$data/bismillahFontMap';
 
 	// True for font types that use the Uthmanic script (affects sizing and padding)
 	$: isUthmaniFontType = [1, 2, 3, 5, 7, 8].includes($__fontType);
@@ -24,32 +23,10 @@
 		const elements = document.querySelectorAll('.bismillah');
 		elements.forEach((el) => el.classList.add('invisible'));
 
-		// Fall back to the Tajweed COLOR font if the active type isn't in the map
-		const defaultBismillah = bismillahFontMap[3].file;
-
-		let { file: fileName, version: fontVersion } = {
-			file: defaultBismillah,
-			version: 13
-		};
-
-		// Override with the mapped values when available
-		if (bismillahFontMap[$__fontType]) {
-			({ file: fileName, version: fontVersion } = bismillahFontMap[$__fontType]);
-		}
-
-		// Special case: font type 3 (Tajweed COLOR) needs a different file in
-		// Firefox dark mode, and also switches to a different CSS colour palette.
-		if ($__fontType === 3) {
-			fileName = isFirefoxDarkTajweed() ? bismillahFontMap.firefoxDarkTajweed.file : defaultBismillah;
-			customFontPalette = isFirefoxDarkTajweed() ? 'hafs-palette-firefox-dark' : 'theme-palette-tajweed';
-			fontVersion = 13;
-		} else {
-			// Reset palette when switching away from font type 3
-			customFontPalette = '';
-		}
-
-		// Build the CDN URL with cache-busting version query param
-		const url = `${staticEndpoint}/fonts/Extras/bismillah/${fileName}.woff2?version=${fontVersion}`;
+		const darkFirefox = isFirefoxDarkTajweed();
+		const font = darkFirefox ? bismillahFontMap.firefoxDarkTajweed : (bismillahFontMap[$__fontType] ?? bismillahFontMap[3]);
+		customFontPalette = darkFirefox ? 'hafs-palette-firefox-dark' : $__fontType === 3 ? 'theme-palette-tajweed' : '';
+		const url = getBismillahFontLink(font);
 
 		// Remove ALL existing FontFace entries under the "bismillah" family —
 		// this forces the browser to load the correct file for the current font type

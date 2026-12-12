@@ -55,6 +55,13 @@ export function getMushafWordFontVariant(fontType = get(__fontType), darkTheme =
 	return 'colrv1';
 }
 
+// Every Mushaf font variant the Mushaf view can use on this device, with any theme: the non-Tajweed (2) and Tajweed (3) fonts,
+// and light or dark themes, may use different files (e.g. COLRv1, OT-SVG light and OT-SVG dark). Used by the offline download
+// so both Mushaf fonts work offline, and the theme can be changed offline without downloading anything else.
+export function getMushafOfflineFontVariants() {
+	return [...new Set([false, true].flatMap((darkTheme) => [2, 3].map((fontType) => getMushafWordFontVariant(fontType, darkTheme))))];
+}
+
 // Returns the Mushaf word font URL for a given page number
 export function getMushafWordFontLink(page) {
 	return getMushafFontVariantLink(getMushafWordFontVariant(), page);
