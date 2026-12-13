@@ -183,9 +183,10 @@
 			{/if}
 		</button>
 
-		<button class="flex flex-row items-center p-3 cursor-pointer rounded-3xl border border-transparent hover:border-theme-accent bg-theme-accent/5" type="button" aria-label={$__announcementsMenuLabel} on:click={() => __siteNavigationModalVisible.set(true)}>
+		<button class="relative flex flex-row items-center p-3 cursor-pointer rounded-3xl border border-transparent hover:border-theme-accent bg-theme-accent/5" type="button" aria-label={$__announcementsMenuLabel} on:click={() => __siteNavigationModalVisible.set(true)}>
 			<span class="text-xs pr-2 hidden md:block">Menu</span>
-			<span class="relative"><Menu /><AnnouncementsBadge /></span>
+			<Menu />
+			<AnnouncementsBadge />
 		</button>
 	</div>
 

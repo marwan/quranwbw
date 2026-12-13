@@ -2,7 +2,9 @@
 	import { __announcementsBadgeCount } from '$utils/announcements';
 </script>
 
-<!-- Unseen feature count, pinned to the bottom-right of the parent icon (parent must be relative) -->
+<!-- Position the count on the button edge so it stays clear of the four-dot icon. -->
 {#if $__announcementsBadgeCount}
-	<span class="absolute -bottom-1.5 -right-1.5 size-3 rounded-full bg-theme-accent text-theme-bg text-[8px] font-semibold leading-3 text-center ring-1 ring-theme-bg pointer-events-none" aria-hidden="true">{$__announcementsBadgeCount}</span>
+	<span class="pointer-events-none absolute -top-0.5 right-0.5 grid size-3.5 place-items-center rounded-full bg-theme-accent text-[9px] font-bold leading-none text-theme-bg ring-2 ring-theme-bg" aria-hidden="true">
+		{$__announcementsBadgeCount}
+	</span>
 {/if}
