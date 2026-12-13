@@ -11,11 +11,13 @@
 	import Puzzle from '$svgs/Puzzle.svelte';
 	import About from '$svgs/About.svelte';
 	import Changelog from '$svgs/Changelog.svelte';
+	import Bell from '$svgs/Bell.svelte';
 	import Offline from '$svgs/Offline.svelte';
 	import LegacySite from '$svgs/LegacySite.svelte';
 	import { disabledClasses } from '$data/commonClasses';
 	import { __siteNavigationModalVisible, __settingsDrawerHidden, __tajweedRulesModalVisible, __currentPage } from '$utils/stores';
 	import { term } from '$utils/terminologies';
+	import { __announcementsBadgeCount, __announcementsModalVisible } from '$utils/announcements';
 	import { getModalTransition } from '$utils/getModalTransition';
 	import { isUserOnline } from '$utils/offlineModeHandler';
 
@@ -124,6 +126,22 @@
 						<span><Puzzle size={4} /></span>
 						<span class={linkTextClasses}>Word Game</span>
 					</a>
+
+					<button
+						type="button"
+						on:click={() => {
+							__siteNavigationModalVisible.set(false);
+							__announcementsModalVisible.set(true);
+						}}
+						class={linkClasses}
+						data-rybbit-event="Whats New Menu Button"
+					>
+						<span><Bell size={4} /></span>
+						<span class={linkTextClasses}>What's New</span>
+						{#if $__announcementsBadgeCount}
+							<span class="shrink-0 size-3 rounded-full bg-theme-accent text-theme-bg text-[8px] font-semibold leading-3 text-center">{$__announcementsBadgeCount}</span>
+						{/if}
+					</button>
 
 					<!-- changelog -->
 					<a href="/changelog" class={linkClasses}>

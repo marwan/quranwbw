@@ -18,6 +18,8 @@
 	import UserBookmarks from '$display/UserBookmarks.svelte';
 	import UserNotes from '$display/UserNotes.svelte';
 	import QuranDivisionCard from '$display/QuranDivisionCard.svelte';
+	import AnnouncementsBadge from '$display/AnnouncementsBadge.svelte';
+	import { __announcementsBadgeCount, __announcementsMenuLabel } from '$utils/announcements';
 	import Tooltip from '$ui/FlowbiteSvelte/tooltip/Tooltip.svelte';
 	import { websiteTagline } from '$data/websiteSettings';
 	import { __currentPage, __lastRead, __readingHistory, __siteNavigationModalVisible, __quranNavigationModalVisible, __userBookmarks, __userNotes, __wideWesbiteLayoutEnabled, __homepageLayoutPreferences, __userFavoriteChapters, __favoriteChaptersModalVisible, __readingHistoryModalVisible } from '$utils/stores';
@@ -151,7 +153,7 @@
 <div class={`${!$__wideWesbiteLayoutEnabled && 'max-w-5xl'} mx-auto flex flex-col space-y-4 md:px-4`}>
 	<!-- top menu -->
 	<div class="flex flex-col mt-2">
-		<div class="w-full flex flex-row justify-between text-sm">
+		<div class="w-full flex flex-row items-start justify-between text-sm max-[340px]:[&_:is(a,button)]:!p-3.5">
 			<div>
 				<button
 					class="{topButtonClasses} !py-4 md:bg-transparent"
@@ -168,7 +170,11 @@
 				<a href="/page?id={$__lastRead?.page ?? 1}" class="{topButtonClasses} !py-4 md:bg-transparent" on:click={continueReading}><BookFilled size={4} /><span class="hidden md:block">Mushaf</span></a>
 				<a href="/morphology?word=1:1" class="{topButtonClasses} !py-4 md:bg-transparent"><MorphologyBold size={4} /><span class="hidden md:block">Morphology</span></a>
 			</div>
-			<button class="{topButtonClasses} !py-4 md:bg-transparent" on:click={() => __siteNavigationModalVisible.set(true)}><Menu size={4} /><span class="hidden md:block">Menu</span></button>
+			<button class="{topButtonClasses} relative !py-4 {$__announcementsBadgeCount ? '' : 'md:bg-transparent'}" type="button" aria-label={$__announcementsMenuLabel} on:click={() => __siteNavigationModalVisible.set(true)}>
+				<Menu size={4} />
+				<span class="hidden md:block">Menu</span>
+				<AnnouncementsBadge />
+			</button>
 		</div>
 	</div>
 

@@ -4,6 +4,8 @@
 	import ChevronDown from '$svgs/ChevronDown.svelte';
 	import Mecca from '$svgs/Mecca.svelte';
 	import Madinah from '$svgs/Madinah.svelte';
+	import AnnouncementsBadge from '$display/AnnouncementsBadge.svelte';
+	import { __announcementsMenuLabel } from '$utils/announcements';
 	import { quranMetaData } from '$data/quranMeta';
 	import { __chapterNumber, __currentPage, __lastRead, __topNavbarVisible, __pageNumber, __morphologyKey, __mushafPageDivisions, __siteNavigationModalVisible, __quranNavigationModalVisible, __wideWesbiteLayoutEnabled, __fullVersesDisplayKeys, __chapterData, __verseKeyData } from '$utils/stores';
 	import { term } from '$utils/terminologies';
@@ -181,9 +183,10 @@
 			{/if}
 		</button>
 
-		<button class="flex flex-row items-center p-3 cursor-pointer rounded-3xl border border-transparent hover:border-theme-accent bg-theme-accent/5" type="button" aria-label="Menu" on:click={() => __siteNavigationModalVisible.set(true)}>
+		<button class="relative flex flex-row items-center p-3 cursor-pointer rounded-3xl border border-transparent hover:border-theme-accent bg-theme-accent/5" type="button" aria-label={$__announcementsMenuLabel} on:click={() => __siteNavigationModalVisible.set(true)}>
 			<span class="text-xs pr-2 hidden md:block">Menu</span>
 			<Menu />
+			<AnnouncementsBadge />
 		</button>
 	</div>
 
