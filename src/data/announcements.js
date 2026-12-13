@@ -1,9 +1,8 @@
 // What's New: short, user-facing feature announcements, listed from the Navigate menu.
 // Newest first. Entries are hard-coded (static site), so add one here when a feature ships.
 // - id: unique and stable, used to remember what the user has already seen
-// - date: release date (YYYY-MM-DD), drives the "new" badge and the auto-expiry
+// - date: release date (YYYY-MM-DD), used for visibility and the "new" badge
 // - action: optional call to action, either { label, href } or { label, opens: 'settings' }
-// Entries older than announcementsListMaxAgeDays are hidden automatically and can be deleted.
 export const announcements = [
 	{
 		id: 'reading-history',
@@ -46,5 +45,5 @@ export const announcementsNewMaxAgeDays = 30;
 // The Menu badge never shows a number higher than this
 export const announcementsMaxBadgeCount = 3;
 
-// Announcements older than this are no longer listed at all
-export const announcementsListMaxAgeDays = 365;
+// Keep the most recent features visible regardless of age.
+export const announcementsListLimit = 5;

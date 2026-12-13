@@ -1,5 +1,5 @@
 import { writable, derived } from 'svelte/store';
-import { announcements, announcementsNewMaxAgeDays, announcementsListMaxAgeDays, announcementsMaxBadgeCount } from '$data/announcements';
+import { announcements, announcementsNewMaxAgeDays, announcementsListLimit, announcementsMaxBadgeCount } from '$data/announcements';
 import { __settingsDrawerHidden } from '$utils/stores';
 
 const storageKey = 'seenAnnouncements';
@@ -19,11 +19,8 @@ function ageInDays(date) {
 	return (Date.now() - new Date(`${date}T00:00:00`).getTime()) / dayInMs;
 }
 
-// Show released announcements within the listing window, newest first.
-export const listedAnnouncements = announcements.filter((item) => {
-	const age = ageInDays(item.date);
-	return age >= 0 && age <= announcementsListMaxAgeDays;
-});
+// The list is newest first. Future releases don't take up a visible slot.
+export const listedAnnouncements = announcements.filter((item) => ageInDays(item.date) >= 0).slice(0, announcementsListLimit);
 
 export const __announcementsModalVisible = writable(false);
 const seenAnnouncementIds = writable(readSeenIds());
@@ -37,7 +34,7 @@ export const __announcementsBadgeCount = derived(__unseenAnnouncements, (unseen)
 
 export const __announcementsMenuLabel = derived(__announcementsBadgeCount, (count) => (count ? `Menu, ${count} new ${count === 1 ? 'update' : 'updates'}` : 'Menu'));
 
-// Replace the stored IDs with the current list so expired IDs are dropped.
+// Only keep IDs for features still in the list.
 export function markAllAnnouncementsSeen() {
 	const ids = listedAnnouncements.map((item) => item.id);
 	seenAnnouncementIds.set(ids);
