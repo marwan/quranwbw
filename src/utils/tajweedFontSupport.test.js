@@ -1,15 +1,16 @@
 import { get, writable } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { ensureTajweedFontSupport, rerunTajweedFontCheck } from './tajweedFontSupport';
+import { ensureTajweedFontSupport, getAppleOSVersionLabel, getTajweedFontSupportDetails, onTajweedFontTypeSelected, rerunTajweedFontCheck } from './tajweedFontSupport';
 import { probeColrV1, probeOtSvg } from '$utils/tajweedFontProbe';
 import { updateSettings } from '$utils/updateSettings';
 import { showAlert } from '$utils/confirmationAlertHandler';
-import { __fontType, __tajweedFontSupport } from '$utils/stores';
+import { __fontType, __tajweedCompatibilityMode, __tajweedFontSupport } from '$utils/stores';
 
 vi.mock('$utils/stores', () => ({
 	__websiteTheme: writable(1),
 	__fontType: writable(3),
 	__tajweedFontSupport: writable(null),
+	__tajweedCompatibilityMode: writable('auto'),
 	__settingsDrawerHidden: writable(true)
 }));
 vi.mock('$utils/tajweedFontProbe', () => ({ probeColrV1: vi.fn(), probeOtSvg: vi.fn() }));
@@ -41,6 +42,7 @@ afterEach(() => {
 	vi.mocked(showAlert).mockReset();
 	__fontType.set(3);
 	__tajweedFontSupport.set(null);
+	__tajweedCompatibilityMode.set('auto');
 });
 
 describe('ensureTajweedFontSupport', () => {
@@ -111,6 +113,129 @@ describe('ensureTajweedFontSupport', () => {
 		expect(get(__tajweedFontSupport)).toBeNull();
 	});
 
+	test('a manual compatibility mode is used as is, without check or fallback', async () => {
+		vi.mocked(probeColrV1).mockResolvedValue('bleed');
+		vi.mocked(probeOtSvg).mockResolvedValue('blank');
+
+		__tajweedCompatibilityMode.set('otsvg');
+		expect(await ensureTajweedFontSupport()).toBe('otsvg');
+		__tajweedCompatibilityMode.set('colrv1');
+		expect(await ensureTajweedFontSupport()).toBe('colrv1');
+
+		// even a known 'none' result does not switch fonts in manual mode
+		__tajweedFontSupport.set('none');
+		expect(await ensureTajweedFontSupport()).toBe('colrv1');
+
+		expect(probeColrV1).not.toHaveBeenCalled();
+		expect(probeOtSvg).not.toHaveBeenCalled();
+		expect(updateSettings).not.toHaveBeenCalled();
+		expect(showAlert).not.toHaveBeenCalled();
+	});
+
+	test('switching back to auto reuses the cached check result', async () => {
+		vi.mocked(probeColrV1).mockResolvedValue('bleed');
+		vi.mocked(probeOtSvg).mockResolvedValue('ok');
+		expect(await ensureTajweedFontSupport()).toBe('otsvg');
+
+		__tajweedCompatibilityMode.set('colrv1');
+		expect(await ensureTajweedFontSupport()).toBe('colrv1');
+		expect(get(__tajweedFontSupport)).toBe('otsvg');
+
+		// new page load in auto mode: read back from localStorage, no new check
+		__tajweedCompatibilityMode.set('auto');
+		__tajweedFontSupport.set(null);
+		expect(await ensureTajweedFontSupport()).toBe('otsvg');
+		expect(probeColrV1).toHaveBeenCalledTimes(1);
+	});
+
+	test('a manual mode does not run anything for non-Tajweed fonts', async () => {
+		__tajweedCompatibilityMode.set('otsvg');
+		__fontType.set(2);
+		expect(await ensureTajweedFontSupport()).toBeNull();
+	});
+});
+
+describe('onTajweedFontTypeSelected', () => {
+	test('runs the check and shows the compatibility mode tip only once per browser', async () => {
+		vi.mocked(probeColrV1).mockResolvedValue('ok');
+		await onTajweedFontTypeSelected();
+		expect(probeColrV1).toHaveBeenCalledTimes(1);
+		expect(showAlert).toHaveBeenCalledTimes(1);
+		expect(vi.mocked(showAlert).mock.calls[0][0]).toContain('Tajweed compatibility mode');
+
+		await onTajweedFontTypeSelected();
+		expect(showAlert).toHaveBeenCalledTimes(1);
+	});
+
+	test('shows only the "not supported" alert when no format renders', async () => {
+		vi.mocked(probeColrV1).mockResolvedValue('bleed');
+		vi.mocked(probeOtSvg).mockResolvedValue('blank');
+		await onTajweedFontTypeSelected();
+		expect(showAlert).toHaveBeenCalledTimes(1);
+		expect(vi.mocked(showAlert).mock.calls[0][0]).toContain('not supported');
+		expect(localStorage.getItem('tajweedCompatibilityInfoShown')).toBeNull();
+	});
+
+	test('shows nothing on non-Apple devices, for non-Tajweed fonts or in manual mode', async () => {
+		mockDevice(userAgents.chromeWindows, 'Win32');
+		await onTajweedFontTypeSelected();
+		mockDevice(userAgents.safariIOS26, 'iPhone');
+		__fontType.set(2);
+		await onTajweedFontTypeSelected();
+		__fontType.set(3);
+		__tajweedCompatibilityMode.set('otsvg');
+		await onTajweedFontTypeSelected();
+		expect(probeColrV1).not.toHaveBeenCalled();
+		expect(showAlert).not.toHaveBeenCalled();
+	});
+});
+
+describe('auto detection details and re-check', () => {
+	test('labels the OS version from the user agent', () => {
+		expect(getAppleOSVersionLabel(userAgents.safariIOS26)).toBe('iOS 26.2');
+		expect(getAppleOSVersionLabel('Mozilla/5.0 (iPhone; CPU iPhone OS 27_0_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/149.0 Mobile/15E148 Safari/604.1')).toBe('iOS 27.0.0');
+		expect(getAppleOSVersionLabel(userAgents.chromeWindows)).toBeNull();
+	});
+
+	test('keeps when and how the format was chosen, for the settings', async () => {
+		expect(getTajweedFontSupportDetails()).toBeNull();
+		vi.mocked(probeColrV1).mockResolvedValue('bleed');
+		vi.mocked(probeOtSvg).mockResolvedValue('ok');
+		const before = Date.now();
+		await ensureTajweedFontSupport();
+		const details = getTajweedFontSupportDetails();
+		expect(details).toMatchObject({ support: 'otsvg', method: 'check', osVersion: 'iOS 26.2' });
+		expect(details.detectedAt).toBeGreaterThanOrEqual(before);
+
+		// WebKit 27+: no check, but the choice is still recorded with its date
+		localStorage.clear();
+		__tajweedFontSupport.set(null);
+		mockDevice(userAgents.safariIOS27, 'iPhone');
+		await ensureTajweedFontSupport();
+		expect(getTajweedFontSupportDetails()).toMatchObject({ support: 'colrv1', method: 'webkit-27-or-newer', osVersion: 'iOS 27.0' });
+	});
+
+	test('switching back to auto forgets the cached result and checks again', async () => {
+		vi.mocked(probeColrV1).mockResolvedValue('bleed');
+		vi.mocked(probeOtSvg).mockResolvedValue('ok');
+		expect(await ensureTajweedFontSupport()).toBe('otsvg');
+		expect(probeColrV1).toHaveBeenCalledTimes(1);
+
+		vi.mocked(probeColrV1).mockResolvedValue('ok');
+		expect(await rerunTajweedFontCheck()).toBe('colrv1');
+		expect(probeColrV1).toHaveBeenCalledTimes(2);
+		expect(get(__tajweedFontSupport)).toBe('colrv1');
+		expect(getTajweedFontSupportDetails().support).toBe('colrv1');
+	});
+
+	test('re-check is deferred when the Tajweed font is not in use', async () => {
+		vi.mocked(probeColrV1).mockResolvedValue('ok');
+		await ensureTajweedFontSupport();
+		__fontType.set(2);
+		expect(await rerunTajweedFontCheck()).toBeNull();
+		expect(probeColrV1).toHaveBeenCalledTimes(1);
+		expect(getTajweedFontSupportDetails()).toBeNull();
+	});
 });
 
 describe('review fixes', () => {
@@ -147,6 +272,19 @@ describe('after a failed check', () => {
 		expect(probeColrV1).toHaveBeenCalledTimes(2);
 		expect(get(__tajweedFontSupport)).toBe('otsvg');
 		vi.useRealTimers();
+	});
+});
+
+describe('getAppleOSVersionLabel on iPad and Mac', () => {
+	const safariMac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15';
+
+	test('an iPad in desktop mode is labelled iOS, a Mac is labelled macOS Safari', () => {
+		// jsdom has no maxTouchPoints: define it for this test only
+		Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
+		expect(getAppleOSVersionLabel(safariMac)).toBe('iOS 26.2');
+		Object.defineProperty(navigator, 'maxTouchPoints', { value: 0, configurable: true });
+		expect(getAppleOSVersionLabel(safariMac)).toBe('macOS Safari 26.2');
+		delete navigator.maxTouchPoints;
 	});
 });
 
