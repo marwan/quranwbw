@@ -18,6 +18,7 @@
 	import CopyShareVerseModal from '$ui/Modals/CopyShareVerseModal.svelte';
 	import ConfirmationAlertModal from '$ui/Modals/ConfirmationAlertModal.svelte';
 	import FavoriteChaptersModal from '$ui/Modals/FavoriteChaptersModal.svelte';
+	import AnnouncementsModal from '$ui/Modals/AnnouncementsModal.svelte';
 	import ReadingHistoryModal from '$ui/Modals/ReadingHistoryModal.svelte';
 
 	import { __userSettings, __currentPage, __chapterNumber, __settingsDrawerHidden, __wakeLockEnabled, __fontType, __wordTranslation, __mushafMinimalModeEnabled, __topNavbarVisible, __bottomToolbarVisible, __displayType, __wideWesbiteLayoutEnabled, __signLanguageModeEnabled, __wordTransliterationEnabled } from '$utils/stores';
@@ -201,6 +202,7 @@
 	<MorphologyModal />
 	<CopyShareVerseModal />
 	<FavoriteChaptersModal />
+	<AnnouncementsModal />
 	<ReadingHistoryModal />
 	<ConfirmationAlertModal />
 
