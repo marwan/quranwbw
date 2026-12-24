@@ -1,3 +1,10 @@
+import { staticEndpoint } from '$data/websiteSettings';
+
+// Builds the exact versioned URL used by the renderer and the offline download.
+export function getBismillahFontLink({ file, version }) {
+	return `${staticEndpoint}/fonts/Extras/bismillah/${file}.woff2?version=${version}`;
+}
+
 // Each entry maps a font type to:
 //  file - the .woff2 filename (without extension) served from the CDN
 //  version - cache-busting version number
