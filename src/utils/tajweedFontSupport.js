@@ -1,0 +1,91 @@
+import { get } from 'svelte/store';
+import { __fontType, __tajweedFontSupport, __settingsDrawerHidden } from '$utils/stores';
+import { getMushafFontVariantLink, getAppleWebKitMajorVersion, isAppleWebKit, isIOS } from '$utils/getMushafWordFontLink';
+import { detectTajweedFontSupport } from '$utils/detectTajweedFontSupport';
+import { updateSettings } from '$utils/updateSettings';
+import { showAlert } from '$utils/confirmationAlertHandler';
+import { clearTajweedFontCache } from '$utils/tajweedFontCache';
+
+// Decides, once per browser version, which Tajweed color font format an Apple device can display:
+//   WebKit 27+                        → 'colrv1' (no check: COLRv1 renders fine there, OT-SVG is blank)
+//   COLRv1 renders correctly          → 'colrv1'
+//   COLRv1 bleeds, is blank or has no colors → 'otsvg' when OT-SVG renders, otherwise 'none'
+//   'none'                            → switch to the non-Tajweed Mushaf font and tell the user
+// The result is cached in localStorage, keyed by the full user agent (browser + version + OS version),
+// so a browser or iOS update runs the check again.
+
+const probePage = 2; // the check draws lines 10-11 of Mushaf page 2
+// The two Mushaf font options in selectableFontTypes.
+const tajweedFontType = 3;
+const nonTajweedFontType = 2;
+
+// After a failed or timed-out check, COLRv1 is used without checking again for this long (instead of on every rendered verse)
+const retryAfterFailureMs = 60000;
+
+// All visible verses share one in-flight check.
+let pendingCheck = null;
+// Timestamp used to avoid retrying a failed request on every rerender.
+let lastFailedCheckAt = null;
+
+// Resolves the probe fonts and handles failures at the reader boundary.
+async function detectSupport() {
+	const webKitMajorVersion = getAppleWebKitMajorVersion();
+
+	try {
+		return await detectTajweedFontSupport({
+			webKitMajorVersion,
+			colrV1Url: getMushafFontVariantLink('colrv1', probePage),
+			otSvgUrl: getMushafFontVariantLink('otsvgLight', probePage)
+		});
+	} catch (error) {
+		// A network or decoding failure leaves the result uncached so a later check can retry.
+		window.rybbit?.error(error);
+		lastFailedCheckAt = Date.now();
+		return null;
+	}
+}
+
+// Stores the result; with 'none', moves a Tajweed user to the non-Tajweed Mushaf font and explains why
+function applySupport(support) {
+	__tajweedFontSupport.set(support);
+
+	if (support === 'none' && get(__fontType) === tajweedFontType) {
+		updateSettings({ type: 'fontType', value: nonTajweedFontType });
+		showAlert(`Tajweed fonts are not supported on your browser. Please try updating ${isIOS() ? 'iOS' : 'macOS'}.`, get(__settingsDrawerHidden) ? '' : 'settings-drawer');
+	}
+
+	return support;
+}
+
+// Resolves once the Tajweed font format is known. Only Apple devices using the Tajweed Mushaf font are checked;
+// everyone else resolves immediately and keeps the existing font selection.
+export function ensureTajweedFontSupport() {
+	if (!isAppleWebKit() || get(__fontType) !== tajweedFontType) return Promise.resolve(null);
+
+	const known = get(__tajweedFontSupport);
+	if (known !== null) return Promise.resolve(applySupport(known));
+
+	// a check failed a moment ago: keep the COLRv1 default for now rather than checking again for every rendered verse
+	if (!pendingCheck && lastFailedCheckAt !== null && Date.now() - lastFailedCheckAt < retryAfterFailureMs) return Promise.resolve('colrv1');
+
+	if (!pendingCheck) {
+		const check = detectSupport()
+			// failed check: COLRv1 for this caller only, so a later call can check again
+			.then((support) => (support === null ? 'colrv1' : applySupport(support)))
+			.finally(() => {
+				if (pendingCheck === check) pendingCheck = null;
+			});
+		pendingCheck = check;
+	}
+	return pendingCheck;
+}
+
+// Forgets the cached result and checks again (when the user switches the Tajweed compatibility mode back to auto).
+// The check itself only runs if the Tajweed Mushaf font is in use; otherwise it runs the next time it is selected.
+export function rerunTajweedFontCheck() {
+	lastFailedCheckAt = null;
+	clearTajweedFontCache();
+	pendingCheck = null;
+	__tajweedFontSupport.set(null);
+	return ensureTajweedFontSupport();
+}

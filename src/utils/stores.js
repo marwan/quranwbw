@@ -1,5 +1,6 @@
 import { browser } from '$app/environment';
 import { writable, derived } from 'svelte/store';
+import { readTajweedFontCache } from '$utils/tajweedFontCache';
 
 let __currentPage,
 	__chapterNumber,
@@ -63,7 +64,8 @@ let __currentPage,
 	__homepageLayoutPreferences,
 	__fullVersesDisplayKeys,
 	__verseKeyData,
-	__anyModalVisible;
+	__anyModalVisible,
+	__tajweedFontSupport;
 
 if (browser) {
 	const userSettings = JSON.parse(localStorage.getItem('userSettings'));
@@ -242,6 +244,10 @@ if (browser) {
 
 	// to store the per verse metadata (page, juz, hizb, word count) for the whole Quran
 	__verseKeyData = writable(null);
+
+	// result of the Tajweed color font check on Apple devices: null (unknown) | "colrv1" | "otsvg" | "none"
+	// seeded from the cache so the format is known before any check runs
+	__tajweedFontSupport = writable(readTajweedFontCache());
 }
 
 export {
@@ -307,5 +313,6 @@ export {
 	__homepageLayoutPreferences,
 	__fullVersesDisplayKeys,
 	__verseKeyData,
-	__anyModalVisible
+	__anyModalVisible,
+	__tajweedFontSupport
 };
